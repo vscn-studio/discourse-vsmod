@@ -15,6 +15,20 @@ module ::DiscourseVsmod
     class Error < StandardError
     end
 
+    def self.preview(url, versions)
+      sync_settings = ModpackManifest.auto_sync(
+        "enabled" => true,
+        "url" => url
+      )
+      mods = filter_mods(fetch_mods(sync_settings.fetch("url")))
+      raise Error if mods.empty?
+      releases = versions.map { |version| { "modpackVersion" => version } }
+      {
+        "mods" => mods,
+        "modpackVersion" => next_version(releases)
+      }
+    end
+
     def self.fetch_mods(url)
       uri = URI.parse(url)
       raise Error unless uri.is_a?(URI::HTTPS) && uri.host.present?

@@ -52,6 +52,7 @@ zh_CN:
         removed_unknown_mods: "已自动移除模组库中不存在的项目：%{mods}"
         auto_sync: 自动从 API 同步模组清单
         auto_sync_url: 模组信息 API 地址
+        sync_preview_loaded: 已读取模组清单并自动填写整合包版本号。
         release: 整合包版本
         versions: 版本
         add_release: 添加版本

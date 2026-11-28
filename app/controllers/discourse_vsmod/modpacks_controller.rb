@@ -6,7 +6,8 @@ module ::DiscourseVsmod
     skip_before_action :check_xhr, only: %i[download manifest resource]
     skip_before_action :redirect_to_login_if_required,
                        only: %i[download manifest resource]
-    before_action :ensure_logged_in, only: %i[import mods details releases upload]
+    before_action :ensure_logged_in,
+                  only: %i[import mods details releases upload preview_auto_sync]
     before_action :find_topic, only: %i[download manifest contents resource]
 
     rescue_from ModpackManifest::Invalid do
@@ -23,8 +24,23 @@ module ::DiscourseVsmod
              status: :service_unavailable
     end
 
+    rescue_from ::DiscourseVsmod::ModpackAutoSync::Error do
+      render json: {
+               errors: [I18n.t("vsmod.modpack_sync_preview_error")]
+             },
+             status: :unprocessable_entity
+    end
+
     def import
       render json: ModpackManifest.import(params.require(:manifest))
+    end
+
+    def preview_auto_sync
+      versions = params[:versions]
+      raise ModpackManifest::Invalid unless versions.is_a?(Array) &&
+        versions.length <= 100 &&
+        versions.all? { |version| version.is_a?(String) && version.length <= 80 }
+      render json: ModpackAutoSync.preview(params.require(:url), versions)
     end
 
     def upload

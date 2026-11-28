@@ -46,6 +46,26 @@ RSpec.describe DiscourseVsmod::ModpackAutoSync, vsmod_unit: true do
     )
   end
 
+  it "previews a filtered list with the next date-based version" do
+    allow(described_class).to receive(:fetch_mods).with(
+      "https://api.example.com/api"
+    ).and_return([{ "modId" => "example", "version" => "2.0.0" }])
+    allow(described_class).to receive(:filter_mods).and_return(
+      [{ "modId" => "example", "version" => "2.0.0" }]
+    )
+    allow(described_class).to receive(:next_version).and_return("2026.1129.2")
+
+    expect(
+      described_class.preview(
+        "https://api.example.com/api",
+        ["2026.1129.1"]
+      )
+    ).to eq(
+      "mods" => [{ "modId" => "example", "version" => "2.0.0" }],
+      "modpackVersion" => "2026.1129.2"
+    )
+  end
+
   it "rejects private and non-global addresses" do
     %w[127.0.0.1 10.0.0.1 169.254.1.1 224.0.0.1 ::1 fc00::1].each do |ip|
       expect(described_class.public_ip?(ip)).to eq(false)

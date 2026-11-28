@@ -54,6 +54,7 @@ en:
         removed_unknown_mods: "Removed projects not found in the mod catalog: %{mods}"
         auto_sync: Automatically sync the mod list from an API
         auto_sync_url: Mod information API URL
+        sync_preview_loaded: Mod list loaded and the modpack version was filled in.
         release: Modpack release
         versions: Versions
         add_release: Add version

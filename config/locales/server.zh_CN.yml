@@ -19,6 +19,7 @@ zh_CN:
     vsmod_embedding_batch_size: 每分钟通过 Discourse AI 模型生成的模组向量上限，包含尚未创建话题的项目，消耗所配置服务商的额度。
   vsmod:
     modpack_invalid: 整合包清单无效。每个版本需填写游戏版本、整合包版本和 1–2000 个 ID 唯一且版本明确的模组。整合包版本号不能重复，文件大小上限为 1 MB。
+    modpack_sync_preview_error: 无法读取 API 模组清单，请检查地址、返回格式及官方模组库匹配情况。
     settings:
       vsmod_enabled: 启用模组库
       vsmod_category_id: 模组话题分类

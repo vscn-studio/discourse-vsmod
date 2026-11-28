@@ -20,6 +20,7 @@ export default class VsmodModpackReleaseSettings extends Component {
   @tracked importName;
   @tracked dropTarget;
   @tracked removedMods = [];
+  @tracked syncPreviewLoaded = false;
 
   constructor() {
     super(...arguments);
@@ -97,6 +98,9 @@ export default class VsmodModpackReleaseSettings extends Component {
         enabled: event.target.checked,
       },
     };
+    if (event.target.checked && this.autoSync.url) {
+      this.loadAutoSyncPreview();
+    }
   }
 
   @action
@@ -108,6 +112,46 @@ export default class VsmodModpackReleaseSettings extends Component {
         url: event.target.value,
       },
     };
+    this.syncPreviewLoaded = false;
+  }
+
+  @action
+  loadAutoSyncPreview() {
+    const url = this.autoSync.url.trim();
+    if (!url || this.busy) {
+      return;
+    }
+    this.busy = true;
+    ajax("/moddb/modpacks/auto-sync/preview.json", {
+      type: "POST",
+      data: {
+        url,
+        versions: this.args.model.versions || [],
+      },
+    })
+      .then((result) => {
+        if (!this.isDestroying && this.autoSync.url.trim() === url) {
+          this.release = {
+            ...this.release,
+            mods: result.mods,
+            modpackVersion:
+              this.release.mods?.length > 0
+                ? this.release.modpackVersion || result.modpackVersion
+                : result.modpackVersion,
+          };
+          this.syncPreviewLoaded = true;
+        }
+      })
+      .catch((error) => {
+        if (!this.isDestroying) {
+          popupAjaxError(error);
+        }
+      })
+      .finally(() => {
+        if (!this.isDestroying) {
+          this.busy = false;
+        }
+      });
   }
 
   @action
@@ -361,6 +405,7 @@ export default class VsmodModpackReleaseSettings extends Component {
                   placeholder="https://api.example.com/api"
                   disabled={{this.autoSyncDisabled}}
                   {{on "input" this.updateAutoSyncUrl}}
+                  {{on "change" this.loadAutoSyncPreview}}
                 />
               </label>
             </div>
@@ -519,6 +564,9 @@ export default class VsmodModpackReleaseSettings extends Component {
         {{#if this.removedMods.length}}<p role="status">{{i18n
               "vsmod.modpack.removed_unknown_mods"
               mods=this.removedModsText
+            }}</p>{{/if}}
+        {{#if this.syncPreviewLoaded}}<p role="status">{{i18n
+              "vsmod.modpack.sync_preview_loaded"
             }}</p>{{/if}}
         {{#if this.error}}<p role="alert">{{this.error}}</p>{{/if}}
       </:body>
