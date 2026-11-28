@@ -61,6 +61,7 @@ en:
         imported: "Imported %{name}"
         gameVersion: Game version
         modpackVersion: Modpack version
+        version_format_hint: Use major.minor.patch format, for example 1.2.3.
         download: Download modpack.json
         one_click_download: One-click download
         one_click_download_hint: Open this modpack in MVL to confirm import and download. Requires MVL with mvl protocol support.

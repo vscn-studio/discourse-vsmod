@@ -59,6 +59,7 @@ zh_CN:
         imported: "已导入 %{name}"
         gameVersion: 游戏版本
         modpackVersion: 整合包版本
+        version_format_hint: 使用主版本.次版本.修订号格式，例如 1.2.3。
         download: 下载 modpack.json
         one_click_download: 一键下载
         one_click_download_hint: 在 MVL 中确认导入并下载整合包，需要安装支持 mvl 协议的 MVL。

@@ -235,14 +235,22 @@ export default class VsmodModpackReleaseSettings extends Component {
         <form id="vsmod-modpack-settings-form" {{on "submit" this.save}}>
           <fieldset disabled={{this.busy}}>
             <div class="vsmod-modpack-settings__versions">
-              <label><span>{{i18n "vsmod.modpack.modpackVersion"}}</span><input
+              <label>
+                <span>{{i18n "vsmod.modpack.modpackVersion"}}</span>
+                <input
                   class="d-input"
                   type="text"
                   required
                   value={{this.release.modpackVersion}}
-                  placeholder="1.0.0"
+                  placeholder="1.2.3"
+                  aria-describedby="vsmod-modpack-version-hint"
                   {{on "input" (fn this.updateField "modpackVersion")}}
-                /></label>
+                />
+                <span
+                  id="vsmod-modpack-version-hint"
+                  class="vsmod-modpack-settings__hint"
+                >{{i18n "vsmod.modpack.version_format_hint"}}</span>
+              </label>
               <label><span>{{i18n "vsmod.modpack.gameVersion"}}</span><input
                   class="d-input"
                   type="text"

@@ -636,8 +636,10 @@
   }
 
   &__hint {
+    margin: 0;
     font-size: var(--font-down-1);
     color: var(--primary-medium);
+    line-height: 1.4;
   }
 
   &__configs {
