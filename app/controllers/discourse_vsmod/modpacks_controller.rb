@@ -4,6 +4,8 @@ module ::DiscourseVsmod
   class ModpacksController < ::ApplicationController
     requires_plugin PLUGIN_NAME
     skip_before_action :check_xhr, only: %i[download manifest]
+    skip_before_action :redirect_to_login_if_required,
+                       only: %i[download manifest]
     before_action :ensure_logged_in, only: %i[import mods releases]
     before_action :find_topic, only: %i[download manifest contents]
 

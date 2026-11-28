@@ -10,6 +10,7 @@ plugin_root = File.expand_path("../..", __dir__)
 # Only the surrounding Discourse APIs are replaced; no database is needed.
 class ApplicationController < ActionController::Base
   before_action :check_xhr
+  before_action :redirect_to_login_if_required
 
   def self.requires_plugin(*)
   end

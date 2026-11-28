@@ -90,6 +90,83 @@ RSpec.describe "Modpack publishing" do
     expect(response.status).to eq(404)
   end
 
+  describe "anonymous access when login is required" do
+    before do
+      SiteSetting.login_required = true
+      sign_in(user)
+      @topic = publish
+      sign_out
+    end
+
+    %w[manifest.json download].each do |endpoint|
+      it "serves a public modpack through #{endpoint} without a browser session" do
+        get "/moddb/modpacks/#{@topic.id}/#{endpoint}",
+            params: {
+              version: manifest["modpackVersion"]
+            }
+
+        expect(response.status).to eq(200)
+        body = JSON.parse(response.body)
+        expect(body["mods"]).to eq(manifest["mods"])
+        if endpoint == "manifest.json"
+          expect(body).to include(
+            "modpackName" => manifest["modpackName"],
+            "gameVersion" => manifest["gameVersion"],
+            "modpackVersion" => manifest["modpackVersion"]
+          )
+        else
+          expect(body.keys).to eq(["mods"])
+          expect(response.headers["Content-Disposition"]).to include(
+            "attachment",
+            "modpack.json"
+          )
+        end
+      end
+
+      it "checks topic visibility and versions for anonymous #{endpoint} requests" do
+        path = "/moddb/modpacks/#{@topic.id}/#{endpoint}"
+        get path, params: { version: "missing" }
+        expect(response.status).to eq(404)
+
+        @topic.first_post.update!(hidden: true)
+        get path
+        expect(response.status).to eq(404)
+        @topic.first_post.update!(hidden: false)
+
+        @topic.update!(visible: false)
+        get path
+        expect(response.status).to eq(404)
+        @topic.update!(visible: true)
+
+        modpack_category.set_permissions(staff: :full)
+        modpack_category.save!
+        get path
+        expect(response.status).to eq(404)
+        modpack_category.set_permissions(everyone: :full)
+        modpack_category.save!
+
+        @topic.trash!
+        get path
+        expect(response.status).to eq(404)
+      end
+    end
+
+    it "requires login for the modpack list, contents and editor endpoints" do
+      [
+        "/moddb/modpacks.json",
+        "/moddb/modpacks/#{@topic.id}/contents.json",
+        "/moddb/modpacks/mods.json",
+        "/moddb/modpacks/mods/12034/releases.json"
+      ].each do |path|
+        get path
+        expect(response.status).to eq(403)
+      end
+
+      post "/moddb/modpacks/import.json", params: { manifest: manifest.to_json }
+      expect(response.status).to eq(403)
+    end
+  end
+
   it "does not create a topic for an invalid manifest" do
     sign_in(user)
     expect do
