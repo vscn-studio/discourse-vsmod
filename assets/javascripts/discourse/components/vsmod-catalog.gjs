@@ -98,8 +98,8 @@ export default class VsmodCatalog extends Component {
   get tagOptions() {
     return this.args.model.filters.tags.map((tag) => ({
       ...tag,
-      name: localizeMetadata(tag.name, "tag_names"),
       value: String(tag.tagid),
+      localizedName: localizeMetadata(tag.name, "tag_names"),
     }));
   }
 
@@ -351,7 +351,8 @@ export default class VsmodCatalog extends Component {
                   @id="vsmod-tags-select"
                   @content={{this.tagOptions}}
                   @valueProperty="value"
-                  @nameProperty="name"
+                  @nameProperty="localizedName"
+                  @labelProperty="localizedName"
                   @value={{this.selectedTagIds}}
                   @onChange={{this.chooseTags}}
                   @options={{hash
