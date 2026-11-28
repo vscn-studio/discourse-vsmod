@@ -118,6 +118,38 @@ module ::DiscourseVsmod
         .where("posts.post_type = ?", Post.types[:regular])
     end
 
+    def self.filters(guardian)
+      topics = visible_topics(guardian).includes(:tags, :_custom_fields).to_a
+      tags = topics.flat_map(&:tags).uniq(&:id).sort_by(&:name)
+      versions =
+        topics
+          .flat_map do |topic|
+            manifest(topic).fetch("releases").map { |release|
+              release["gameVersion"]
+            }
+          end
+          .uniq
+          .sort
+          .reverse
+      {
+        "tags" => tags.map { |tag| { tagid: tag.id, name: tag.name } },
+        "gameversions" => versions.map { |version| { name: version } }
+      }
+    end
+
+    def self.authors(guardian, name)
+      name = name.to_s.strip.first(20)
+      return [] if name.size < 2
+      term = "%#{ActiveRecord::Base.sanitize_sql_like(name)}%"
+      User
+        .where(id: visible_topics(guardian).select(:user_id))
+        .where("users.username ILIKE ?", term)
+        .order(:username)
+        .limit(10)
+        .pluck(:id, :username)
+        .map { |id, username| { userid: id, name: username } }
+    end
+
     def self.list(guardian, params)
       scope = visible_topics(guardian)
       q = params[:q].to_s.strip.first(100)
@@ -129,17 +161,53 @@ module ::DiscourseVsmod
             q: term
           )
       end
+      version = params[:game_version].to_s.strip.first(40)
+      if version.present?
+        scope = scope.where(
+          "topic_custom_fields.value::jsonb @> ?",
+          { releases: [{ gameVersion: version }] }.to_json
+        )
+      end
+      author_id = params[:author_id].to_i
+      scope = scope.where(user_id: author_id) if author_id.positive?
+      tag_ids =
+        params[:tags]
+          .to_s
+          .split(",")
+          .map(&:to_i)
+          .select(&:positive?)
+          .uniq
+          .take(20)
+      if tag_ids.present?
+        scope = scope.joins(:tags).where(tags: { id: tag_ids }).distinct
+      end
       page = [params[:page].to_i, 1].max
       per_page = 24
       total = scope.count
-      topics =
-        scope
-          .order("topics.bumped_at DESC, topics.id DESC")
-          .offset((page - 1) * per_page)
-          .limit(per_page)
-          .includes(:first_post, :user, :tags, :_custom_fields)
-          .to_a
-      Topic.preload_custom_fields(topics, [FIELD, DOWNLOADS_FIELD])
+      sort = params[:sort].to_s
+      if sort == "downloads"
+        topics = scope.includes(:first_post, :user, :tags, :_custom_fields).to_a
+        Topic.preload_custom_fields(topics, [FIELD, DOWNLOADS_FIELD])
+        topics.sort_by! do |topic|
+          [-downloads(topic).values.sum { |count| count.to_i }, -topic.id]
+        end
+        topics = topics.slice((page - 1) * per_page, per_page) || []
+      else
+        order =
+          if sort == "popular"
+            "topics.views DESC, topics.bumped_at DESC, topics.id DESC"
+          else
+            "topics.bumped_at DESC, topics.id DESC"
+          end
+        topics =
+          scope
+            .order(order)
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+            .includes(:first_post, :user, :tags, :_custom_fields)
+            .to_a
+        Topic.preload_custom_fields(topics, [FIELD, DOWNLOADS_FIELD])
+      end
       items =
         topics.filter_map do |topic|
           next unless guardian.can_see?(topic)
@@ -169,7 +237,13 @@ module ::DiscourseVsmod
             "updated_at" => topic.bumped_at&.iso8601
           }
         end
-      { items: items, total: total, page: page, per_page: per_page }
+      {
+        items: items,
+        total: total,
+        page: page,
+        per_page: per_page,
+        filters: filters(guardian)
+      }
     end
   end
 end

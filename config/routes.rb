@@ -7,6 +7,7 @@ DiscourseVsmod::Engine.routes.draw do
   get "/search-results" => "catalog#search_results"
   get "/authors" => "catalog#authors"
   get "/modpacks" => "modpacks#index"
+  get "/modpacks/authors" => "modpacks#authors"
   post "/modpacks/import" => "modpacks#import"
   post "/modpacks/uploads" => "modpacks#upload"
   get "/modpacks/:topic_id/resources/:upload_id" => "modpacks#resource",

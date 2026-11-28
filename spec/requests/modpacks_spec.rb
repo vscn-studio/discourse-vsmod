@@ -62,6 +62,40 @@ RSpec.describe "Modpack publishing" do
     )
   end
 
+  it "filters modpacks and exposes facets and authors from visible topics" do
+    sign_in(user)
+    topic = publish
+    tag = Fabricate(:tag)
+    topic.tags = [tag]
+    topic.save!
+
+    get "/moddb/modpacks.json",
+        params: {
+          tags: tag.id,
+          game_version: manifest["gameVersion"],
+          author_id: user.id,
+          sort: "downloads"
+        }
+
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["items"].map { |item| item["assetid"] }).to eq(
+      [topic.id]
+    )
+    expect(response.parsed_body.dig("filters", "tags")).to include(
+      "tagid" => tag.id,
+      "name" => tag.name
+    )
+    expect(response.parsed_body.dig("filters", "gameversions")).to include(
+      "name" => manifest["gameVersion"]
+    )
+
+    get "/moddb/modpacks/authors.json", params: { name: user.username }
+    expect(response.parsed_body["authors"]).to include(
+      "userid" => user.id,
+      "name" => user.username
+    )
+  end
+
   it "adds a release through editing and downloads each pinned list independently" do
     sign_in(user)
     topic = publish

@@ -111,6 +111,16 @@ module ::DiscourseVsmod
       render json: Modpack.list(guardian, params)
     end
 
+    def authors
+      RateLimiter.new(
+        current_user,
+        "vsmod-modpack-authors:#{request.remote_ip}",
+        30,
+        1.minute
+      ).performed!
+      render json: { authors: Modpack.authors(guardian, params[:name]) }
+    end
+
     def download
       release = Modpack.release(@topic, params[:version])
       Modpack.track_download(@topic, release["modpackVersion"])
