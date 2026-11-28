@@ -1,0 +1,21 @@
+{
+  "name": "discourse-vsmod",
+  "private": true,
+  "version": "0.1.0",
+  "license": "GPL-2.0-only",
+  "devDependencies": {
+    "@discourse/lint-configs": "2.46.0",
+    "ember-template-lint": "7.9.3",
+    "eslint": "9.39.2",
+    "prettier": "3.8.1",
+    "stylelint": "17.5.0",
+    "stylelint-config-standard-scss": "^17.0.0"
+  },
+  "scripts": {
+    "lint:js": "eslint assets/javascripts test/javascripts",
+    "lint:templates": "ember-template-lint assets/javascripts test/javascripts",
+    "lint:css": "stylelint assets/stylesheets/**/*.scss",
+    "lint:format": "prettier --check assets config test/javascripts \"README*.md\" package.json",
+    "lint": "pnpm lint:js && pnpm lint:templates && pnpm lint:css && pnpm lint:format"
+  }
+}

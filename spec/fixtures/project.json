@@ -1,0 +1,54 @@
+{
+  "modid": 890,
+  "assetid": 12034,
+  "name": "Example project",
+  "author": "ExampleAuthor",
+  "modidstrs": ["example", "exampletools"],
+  "tags": ["Utility"],
+  "side": "Both",
+  "text": "<h2>About</h2><p>A project with two package identifiers.</p><p><a href='/show/mod/42'>Related project</a></p>",
+  "logofile": "https://moddbcdn.vintagestory.at/example.png",
+  "screenshots": [
+    { "mainfile": "https://moddbcdn.vintagestory.at/screen.png" }
+  ],
+  "downloads": 100,
+  "comments": 5,
+  "releases": [
+    {
+      "releaseid": 101,
+      "fileid": 501,
+      "modidstr": "example",
+      "modversion": "2.0.0-rc.1",
+      "mainfile": "https://moddbcdn.vintagestory.at/example.zip?dl=1",
+      "filename": "example.zip",
+      "tags": ["1.21.0"],
+      "created": "2026-11-20 10:00:00",
+      "downloads": 70,
+      "changelog": "<p>New prerelease.</p>"
+    },
+    {
+      "releaseid": 102,
+      "fileid": 502,
+      "modidstr": "exampletools",
+      "modversion": "1.0.0",
+      "mainfile": "https://moddbcdn.vintagestory.at/tools.zip",
+      "filename": "tools.zip",
+      "tags": ["1.20.0"],
+      "created": "2026-11-21 10:00:00",
+      "downloads": 30,
+      "changelog": null
+    },
+    {
+      "releaseid": 103,
+      "fileid": 503,
+      "modidstr": null,
+      "modversion": "manual",
+      "mainfile": "https://moddbcdn.vintagestory.at/manual.zip",
+      "filename": "manual.zip",
+      "tags": [],
+      "created": "2026-11-22 10:00:00",
+      "downloads": 0,
+      "changelog": null
+    }
+  ]
+}

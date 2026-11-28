@@ -1,0 +1,20 @@
+zh_CN:
+  site_settings:
+    vsmod_enabled: 启用复古物语模组库（/moddb）。
+    vsmod_category_id: 机器人创建模组话题的现有分类；请先设置分类权限。
+    vsmod_bot_username: 创建并同步首帖的现有机器人用户名，默认为 system。
+    vsmod_download_cdn_host: 可选的下载加速域名或源地址，例如 cdn.example.com 或 https://cdn.example.com，支持端口。代理官方 /download/ 路由，按文件编号生成链接。既有话题需先同步以补齐文件编号。
+    vsmod_catalog_cache_minutes: 官方模组列表缓存时间（分钟）。
+    vsmod_sync_interval_minutes: 已导入模组首帖的同步间隔（分钟），由每五分钟运行的任务调度。
+  vsmod:
+    invalid_bot: 请配置有效且已激活、未被封禁或禁言的机器人账号。
+    invalid_category: 请先配置模组话题所属的现有分类。
+    bot_cannot_post: 机器人没有在所选分类创建话题的权限。
+    bot_cannot_edit: 机器人没有编辑模组首帖的权限。
+    api_error: 官方模组库暂不可用，请稍后重试。
+    sync_reason: 同步官方 ModDB 项目内容
+    topic_title_suffix: " · 模组库 #%{page_id}"
+    untitled_project: 未命名模组项目
+    original: 官方模组页面
+    changelog: 更新日志
+    author_line: "作者：%{author}"

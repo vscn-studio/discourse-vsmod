@@ -1,0 +1,173 @@
+# 复古物语模组库
+
+**简体中文** | [English](README.en.md)
+
+为 Discourse 提供复古物语官方模组库卡片、机器人介绍帖和本站评论区。通过官方 API 获取模组，用户首次打开项目时由机器人创建话题，回复即可参与讨论。
+
+[项目仓库](https://github.com/vscn-studio/discourse-vsmod) · [问题反馈](https://github.com/vscn-studio/discourse-vsmod/issues) · [官方模组库](https://mods.vintagestory.at/)
+
+## 功能
+
+- 按关键词、游戏版本、多个标签和作者筛选，支持最近更新、热门和下载量排序。
+- 话题展示介绍、截图、作者、标签、兼容版本、更新日志和文件下载。
+- 提供下载加速和一键安装，各文件使用对应的模组 ID 与版本。
+- 使用 Discourse 原生回复、权限和管理功能，官方评论数显示在卡片中。
+- 自动同步介绍和文件，保留回复与修订历史，更新时避免顶帖。
+- 提供简体中文和英文界面，对接 Discourse AI 话题翻译及语义搜索。
+
+**一个官方模组页面对应一个本站话题。** 同一页面可以包含多个游戏内模组 ID，也可以没有模组 ID。映射使用官方页面编号 `assetid`。
+
+## 环境要求
+
+- Discourse `2026.5.0` 或更新版本，开发参考版本为 `2026.5.0-latest`。
+- 标准 Discourse 数据库、Redis 和 Sidekiq 环境，Sidekiq 负责自动同步。
+- 服务端可访问 `https://mods.vintagestory.at/api`，接口无需密钥。
+- 浏览器可访问官方图片 CDN，以及官方文件地址或配置的下载加速服务。
+- 使用 AI 功能时安装并配置 Discourse AI。
+
+## 安装
+
+### Docker 部署
+
+在 Discourse 部署目录的 `containers/app.yml` 中，将克隆命令加入 `hooks.after_code`。已有该配置时合并到现有列表。
+
+```yaml
+hooks:
+  after_code:
+    - exec:
+        cd: $home/plugins
+        cmd:
+          - git clone https://github.com/vscn-studio/discourse-vsmod.git
+```
+
+在部署目录执行重建。标准路径为 `/var/discourse`，自定义安装使用实际路径和容器名称。
+
+```sh
+cd /var/discourse
+./launcher rebuild app
+```
+
+后续更新也通过重建获取插件代码并执行迁移。
+
+### 开发环境
+
+从 Discourse 仓库根目录运行以下命令，然后重启 Rails、前端开发服务器和 Sidekiq。
+
+```sh
+git clone https://github.com/vscn-studio/discourse-vsmod.git plugins/discourse-vsmod
+RAILS_ENV=development bundle exec rake db:migrate
+```
+
+## 配置
+
+在管理员站点设置中搜索 `vsmod`，或打开“复古物语模组库”设置分类。
+
+1. 准备模组分类，配置用户的查看、回复权限，并设置 `vsmod_category_id`。
+2. 将 `vsmod_bot_username` 设为已有机器人账号，默认使用 `system`。账号需要在目标分类建帖并持续编辑首帖的权限。
+3. 开启 `vsmod_enabled`，访问 `/moddb` 或侧边栏的“复古物语模组库”。
+
+| 设置                          | 默认值   | 用途                             |
+| ----------------------------- | -------- | -------------------------------- |
+| `vsmod_enabled`               | `false`  | 启用页面、接口和同步             |
+| `vsmod_category_id`           | 空       | 新建模组话题所属分类             |
+| `vsmod_bot_username`          | `system` | 创建、同步首帖的已有账号         |
+| `vsmod_download_cdn_host`     | 空       | 下载加速域名或 HTTP(S) 源地址    |
+| `vsmod_catalog_cache_minutes` | `10`     | 列表缓存分钟数，范围 1–120       |
+| `vsmod_sync_interval_minutes` | `60`     | 项目同步间隔分钟数，范围 15–1440 |
+
+### 下载加速
+
+将 `vsmod_download_cdn_host` 设置为 `cdn.example.com`、`https://cdn.example.com` 或带端口的 `https://cdn.example.com:8443`。纯域名默认使用 HTTPS，加速服务需代理官方 `https://mods.vintagestory.at/download/` 路由。
+
+插件使用官方 API 的 `fileid` 和编码后的文件名构造下载路径，再替换协议、域名和端口。生成的地址形如 `https://cdn.example.com/download/12345/example.zip`。
+
+设置允许末尾 `/`，路径前缀、凭据、查询参数和片段会使配置无效。已有官方 `/download/` 链接保留路径、查询参数和片段。清空设置后使用快照中的上游地址。
+
+升级后，既有话题需同步一次以补齐文件编号，再刷新页面。缺少编号时使用快照地址。同步也会将旧快照中固化的 CDN 地址恢复为上游地址。
+
+### AI 话题翻译
+
+在 Discourse AI 中启用帖子翻译，将模组分类加入 `ai_translation_target_categories`，并启用 `ai_translation_include_bot_content`，允许翻译机器人首帖。首帖需满足 AI 的帖子长度限制。
+
+介绍和更新日志从原生帖子内容中读取，跟随原文、译文切换。更新日志通过发布编号 `releaseid` 对应文件。同步时优先将最新日志写入首帖，最多占正文预算的一半，其余日志在文件页显示上游原文。
+
+升级后既有话题会在下次同步时补入日志，再通过 AI 翻译生成日志译文。同步沿用 Discourse 标准编辑流程，已有译文保留，重新翻译由 AI 插件的权限和额度控制。旧译文尚未包含的日志显示上游原文。
+
+### AI 语义搜索
+
+在 Discourse AI 中启用以下设置，并配置有效的 `ai_embeddings_selected_model`。
+
+- `discourse_ai_enabled`
+- `ai_embeddings_enabled`
+- `ai_embeddings_semantic_search_enabled`
+
+模组库搜索框旁会显示“搜索方式”。选择“AI 语义搜索”，输入自然语言需求即可查找相关模组。搜索覆盖已创建本站话题且已生成向量索引的项目，按相关性排序，可通过 AI 插件为已有话题补建索引。
+
+请求使用 AI 插件原生接口，沿用其缓存、HyDE、限流和访问权限。关键词模式使用官方 API 的筛选和排序，搜索方式保存在 URL 中。
+
+## 使用与同步
+
+列表默认按最近更新排序，每页 24 个项目，筛选条件和页码保存在 URL 中。多个标签按交集匹配。插件缓存官方完整匹配列表后分页，接口异常时可使用 24 小时内的缓存。
+
+访客可浏览列表和有权查看的既有话题。首次创建话题需要登录，并具有目标分类的查看、回复权限。创建操作使用 POST，沿用 Discourse 的 CSRF、只读模式、权限检查和用户限流。
+
+首帖保存官方原文，经 Discourse HTML 转 Markdown 和 PrettyText 处理，避免上游提及触发本站提醒。界面文案、运行环境和已收录标签随界面语言显示，日期采用 Discourse 本地化格式。首帖标题后缀和字段使用站点默认语言，并在同步时更新。
+
+一键安装依赖复古物语客户端的协议支持，需要 `1.18.0-rc.1` 或更新版本。macOS 不支持该协议，缺少模组 ID 或版本无效的文件可使用普通下载。
+
+Sidekiq 每五分钟检查到期项目，按 `vsmod_sync_interval_minutes` 同步。介绍或文件变化时更新首帖，保留修订历史，避免顶帖和编辑通知。下载量等计数变化只刷新快照。
+
+**自动同步会覆盖首帖中的人工编辑，本站补充内容请放在回复中。** 同步遵循隐藏、删除、关闭、归档和锁定状态，话题硬删除后仍保留映射。
+
+官方返回 404 时保留历史内容和本站回复，标记来源不可用并停用详情页下载按钮。网络异常时保留最近成功的内容，约 15 分钟后重试。停用插件后，原生首帖仍保留介绍、已收录日志和官方页面链接。
+
+在 Rails 控制台可查看 `DiscourseVsmod::Project` 的 `asset_id`、`api_mod_id`、`topic_id`、`synced_at` 和 `last_error`。手动同步使用官方页面编号。
+
+```ruby
+Jobs.enqueue(:vsmod_sync_project, asset_id: 12034)
+```
+
+### 官方标识
+
+| 字段                             | 含义             | 用途                               |
+| -------------------------------- | ---------------- | ---------------------------------- |
+| `assetid`                        | 模组页面编号     | 卡片与话题的唯一映射               |
+| 数字 `modid`                     | API 项目记录编号 | 请求 `/api/mod/:modid`             |
+| `modidstrs[]`、文件的 `modidstr` | 游戏内模组标识   | 展示与一键安装                     |
+| `releaseid`                      | 发布记录编号     | 更新日志对应关系                   |
+| `fileid`                         | 文件编号         | 构造 `/download/<fileid>/<文件名>` |
+
+列表通过页面编号查找数字 `modid`，获取详情后校验 `assetid`，同时从发布文件收集游戏内标识。分布式锁和数据库唯一索引避免并发建帖产生重复话题。
+
+## 开发与检查
+
+以下命令使用 POSIX shell。在插件目录安装前端依赖并检查，Ruby 检查需要 `rubocop-discourse` 和 Syntax Tree。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint
+rubocop
+git ls-files -z -- '*.rb' | xargs -0 stree check
+```
+
+从完整 Discourse 开发环境的仓库根目录运行迁移和集成测试。
+
+```sh
+RAILS_ENV=test LOAD_PLUGINS=1 bundle exec rake db:migrate
+LOAD_PLUGINS=1 bundle exec rspec plugins/discourse-vsmod/spec
+LOAD_PLUGINS=1 bin/qunit --standalone --target discourse-vsmod
+```
+
+服务层独立测试可从插件目录运行，需要 `rspec`、`webmock`、`activesupport`、`nokogiri` 和一份 Discourse 源码。
+
+```sh
+VSMOD_STANDALONE=1 DISCOURSE_REFERENCE=/path/to/discourse rspec spec/lib
+```
+
+独立测试使用模拟 HTTP 请求和 Discourse HTML 转换器，替换数据库外围与 PrettyText。权限、数据库、首帖净化、同步和前端集成需在完整 Discourse 环境中验证。
+
+## 反馈与许可证
+
+反馈时请附上 Discourse 版本、复现步骤、对应官方模组页面和已去除敏感信息的日志。[提交问题](https://github.com/vscn-studio/discourse-vsmod/issues)
+
+作者为 HansJack，项目采用 GPL-2.0-only 许可证。[许可证全文](LICENSE)

@@ -1,0 +1,52 @@
+# Dependencies and local package caches
+/node_modules/
+/.pnpm-store/
+/.bundle/
+/vendor/bundle/
+/vendor/cache/
+/Gemfile.lock
+/.npm/
+/npm-debug.log*
+/yarn-debug.log*
+/yarn-error.log*
+/pnpm-debug.log*
+
+# Generated files, logs and tool caches
+/coverage/
+/test-results/
+/playwright-report/
+/dist/
+/build/
+/tmp/
+/log/
+/.cache/
+/.eslintcache
+/.stylelintcache
+/.rubocop_cache/
+/.rspec_status
+/.sass-cache/
+/.parcel-cache/
+*.log
+
+# Local environment; keep example configurations available to contributors
+.env
+.env.*
+!.env.example
+!.env.*.example
+/.direnv/
+.envrc
+
+# Editor and language server state
+/.idea/
+/.vscode/
+/.ruby-lsp/
+*.code-workspace
+*.swp
+*.swo
+*~
+
+# Operating system metadata
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

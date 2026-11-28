@@ -1,0 +1,20 @@
+en:
+  site_settings:
+    vsmod_enabled: Enable VintageStory ModDB (/moddb).
+    vsmod_category_id: Existing category for bot-created mod topics. Configure its permissions first.
+    vsmod_bot_username: Existing bot username for creating and updating introductions; defaults to system.
+    vsmod_download_cdn_host: Optional download acceleration domain or origin, e.g. cdn.example.com or https://cdn.example.com. Supports ports. Proxies the official /download/ route using file IDs. Sync existing topics to populate their file IDs.
+    vsmod_catalog_cache_minutes: Cache duration for official mod lists, in minutes.
+    vsmod_sync_interval_minutes: Sync interval for imported projects, in minutes; scheduled every five minutes.
+  vsmod:
+    invalid_bot: Configure an active bot account that is neither suspended nor silenced.
+    invalid_category: Configure an existing category for mod topics first.
+    bot_cannot_post: The bot cannot create topics in the selected category.
+    bot_cannot_edit: The bot cannot edit the managed first post.
+    api_error: The official mod library is temporarily unavailable. Please try again later.
+    sync_reason: Sync official ModDB project content
+    topic_title_suffix: " · ModDB #%{page_id}"
+    untitled_project: Untitled mod project
+    original: Official mod page
+    changelog: Changelog
+    author_line: "Author: %{author}"

@@ -1,0 +1,242 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Vintage Story mod library" do
+  fab!(:user)
+  fab!(:category)
+  let(:detail) do
+    JSON.parse(File.read(File.expand_path("../fixtures/project.json", __dir__)))
+  end
+
+  before do
+    SiteSetting.vsmod_enabled = true
+    SiteSetting.vsmod_category_id = category.id
+    SiteSetting.vsmod_bot_username = "system"
+    Discourse.cache.clear
+    stub_request(
+      :get,
+      %r{https://mods\.vintagestory\.at/api/mods(?:\?|\z)}
+    ).to_return(body: { statuscode: 200, mods: [detail] }.to_json)
+    stub_request(:get, "https://mods.vintagestory.at/api/mod/890").to_return(
+      body: { statuscode: 200, mod: detail }.to_json
+    )
+  end
+
+  it "lets guests browse without creating any topics" do
+    expect { get "/moddb/mods.json" }.not_to change(Topic, :count)
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["items"].first["assetid"]).to eq(12_034)
+    post "/moddb/projects/12034/topic.json"
+    expect(response.status).to eq(403)
+    expect(DiscourseVsmod::Project.count).to eq(0)
+  end
+
+  it "applies CDN changes to existing topics without syncing or changing translations" do
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    topic_id = response.parsed_body["topic_id"]
+    project = DiscourseVsmod::Project.find_by!(topic_id: topic_id)
+    snapshot = project.snapshot.deep_dup
+    SiteSetting.vsmod_download_cdn_host = "https://cdn.example.com:8443/"
+    get "/t/#{topic_id}.json"
+    releases =
+      response.parsed_body["post_stream"]["posts"].first["vsmod"]["releases"]
+    expect(releases.map { |release| release["download_url"] }).to include(
+      "https://cdn.example.com:8443/download/501/example.zip"
+    )
+    expect(project.reload.snapshot).to eq(snapshot)
+    SiteSetting.vsmod_download_cdn_host = ""
+    get "/t/#{topic_id}.json"
+    releases =
+      response.parsed_body["post_stream"]["posts"].first["vsmod"]["releases"]
+    expect(releases.map { |release| release["download_url"] }).to include(
+      "https://moddbcdn.vintagestory.at/example.zip?dl=1"
+    )
+  end
+
+  it "maps semantic matches to visible mod cards and excludes unrelated or hidden topics" do
+    allow_any_instance_of(DiscourseVsmod::CatalogController).to receive(
+      :semantic_search_enabled?
+    ).and_return(true)
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    topic_id = response.parsed_body["topic_id"]
+    unrelated = Fabricate(:topic)
+    get "/moddb/search-results.json",
+        params: {
+          topic_ids: [unrelated.id, topic_id]
+        }
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["items"].map { |item| item["assetid"] }).to eq(
+      [12_034]
+    )
+    Topic.find(topic_id).first_post.update!(hidden: true)
+    get "/moddb/search-results.json", params: { topic_ids: [topic_id] }
+    expect(response.parsed_body["items"]).to eq([])
+  end
+
+  it "rejects semantic result mapping when the AI integration is unavailable" do
+    allow_any_instance_of(DiscourseVsmod::CatalogController).to receive(
+      :semantic_search_enabled?
+    ).and_return(false)
+    get "/moddb/search-results.json", params: { topic_ids: [1] }
+    expect(response.status).to eq(403)
+  end
+
+  it "does not expose semantic results from a restricted category" do
+    allow_any_instance_of(DiscourseVsmod::CatalogController).to receive(
+      :semantic_search_enabled?
+    ).and_return(true)
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    topic_id = response.parsed_body["topic_id"]
+    category.set_permissions(staff: :full)
+    category.save!
+
+    get "/moddb/search-results.json", params: { topic_ids: [topic_id] }
+
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["items"]).to eq([])
+  end
+
+  it "creates one bot topic per page and reuses it on subsequent clicks" do
+    sign_in(user)
+    expect { post "/moddb/projects/12034/topic.json" }.to change(
+      DiscourseVsmod::Project,
+      :count
+    ).by(1)
+    expect(response.status).to eq(201)
+    topic_id = response.parsed_body["topic_id"]
+    topic = Topic.find(topic_id)
+    expect(topic.user_id).to eq(Discourse.system_user.id)
+    expect(topic.category_id).to eq(category.id)
+    expect(topic.first_post.raw).not_to include("example.zip?dl=1")
+    expect(
+      DiscourseVsmod::Project.find_by!(asset_id: 12_034).snapshot[
+        "releases"
+      ].map { |release| release["download_url"] }
+    ).to include(a_string_including("example.zip?dl=1"))
+    expect { post "/moddb/projects/12034/topic.json" }.not_to change(
+      Topic,
+      :count
+    )
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["topic_id"]).to eq(topic_id)
+  end
+
+  it "does not confuse the API record ID with the official page ID" do
+    sign_in(user)
+    post "/moddb/projects/890/topic.json"
+    expect(response.status).to eq(404)
+    expect(DiscourseVsmod::Project.count).to eq(0)
+  end
+
+  it "keeps pages with shared package identifiers in separate topics" do
+    other = detail.merge("assetid" => 12_035, "modid" => 891)
+    stub_request(:get, "https://mods.vintagestory.at/api/mods").to_return(
+      body: { statuscode: 200, mods: [detail, other] }.to_json
+    )
+    stub_request(:get, "https://mods.vintagestory.at/api/mod/891").to_return(
+      body: { statuscode: 200, mod: other }.to_json
+    )
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    expect(response.status).to eq(201)
+    first_topic_id = response.parsed_body["topic_id"]
+    post "/moddb/projects/12035/topic.json"
+    expect(response.status).to eq(201)
+    expect(response.parsed_body["topic_id"]).not_to eq(first_topic_id)
+    expect(DiscourseVsmod::Project.pluck(:asset_id)).to contain_exactly(
+      12_034,
+      12_035
+    )
+  end
+
+  it "creates a topic for a page without package identifiers" do
+    detail.delete("modidstrs")
+    detail["releases"].each { |release| release["modidstr"] = nil }
+    stub_request(:get, "https://mods.vintagestory.at/api/mod/890").to_return(
+      body: { statuscode: 200, mod: detail }.to_json
+    )
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    expect(response.status).to eq(201)
+    project = DiscourseVsmod::Project.find_by!(asset_id: 12_034)
+    expect(project.snapshot["identifiers"]).to eq([])
+    expect(project.topic.first_post.raw).not_to include("example.zip?dl=1")
+    expect(
+      project.snapshot["releases"].map { |release| release["download_url"] }
+    ).to include(a_string_including("example.zip?dl=1"))
+  end
+
+  it "lets visitors with reply permission ask the bot to create a topic" do
+    category.set_permissions(everyone: :create_post)
+    category.save!
+    expect(user.guardian.can_create_topic_on_category?(category)).to eq(false)
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    expect(response.status).to eq(201)
+    expect(Topic.find(response.parsed_body["topic_id"]).user_id).to eq(
+      Discourse.system_user.id
+    )
+  end
+
+  it "rejects a detail response belonging to another page" do
+    sign_in(user)
+    stub_request(:get, "https://mods.vintagestory.at/api/mod/890").to_return(
+      body: { statuscode: 200, mod: detail.merge("assetid" => 55) }.to_json
+    )
+    post "/moddb/projects/12034/topic.json"
+    expect(response.status).to eq(503)
+    expect(DiscourseVsmod::Project.count).to eq(0)
+  end
+
+  it "does not create in a category the visitor cannot access" do
+    category.set_permissions(staff: :full)
+    category.save!
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    expect(response.status).to eq(403)
+    expect(DiscourseVsmod::Project.count).to eq(0)
+  end
+
+  it "does not disclose local URLs or reply counts for inaccessible topics" do
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    category.set_permissions(staff: :full)
+    category.save!
+    get "/moddb/mods.json"
+    item = response.parsed_body["items"].first
+    expect(item["topic_url"]).to be_nil
+    expect(item["local_replies"]).to be_nil
+    expect(item["topic_unavailable"]).to eq(true)
+    expect { post "/moddb/projects/12034/topic.json" }.not_to change(
+      Topic,
+      :count
+    )
+    expect(response.status).to eq(404)
+  end
+
+  it "retains the mapping when its topic is hard deleted" do
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    project = DiscourseVsmod::Project.first
+    Topic.where(id: project.topic_id).delete_all
+    expect { post "/moddb/projects/12034/topic.json" }.not_to change(
+      Topic,
+      :count
+    )
+    expect(response.status).to eq(404)
+    expect {
+      DiscourseVsmod::Sync.new.refresh(project.asset_id)
+    }.not_to raise_error
+    expect(project.reload).to be_persisted
+  end
+
+  it "blocks endpoints when the plugin is disabled" do
+    SiteSetting.vsmod_enabled = false
+    get "/moddb/mods.json"
+    expect(response.status).to eq(404)
+  end
+end

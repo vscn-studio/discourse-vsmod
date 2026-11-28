@@ -1,0 +1,153 @@
+en:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          vsmod: VintageStory ModDB
+  js:
+    vsmod:
+      title: VintageStory ModDB
+      logo_placeholder: VS
+      intro: Browse official Vintage Story mods and discuss them in local topics.
+      search: Search mods
+      search_mode: Search mode
+      keyword_search: Keyword
+      semantic_search: AI semantic search
+      semantic_unavailable: AI semantic search is unavailable. Check the Discourse AI embedding settings.
+      semantic_error: AI search failed. Please try again later.
+      semantic_hint: AI matches imported mod topics by meaning, ordered by relevance. Results depend on the Discourse AI embedding index.
+      game_version: Game version
+      any_version: All versions
+      sort: Sort by
+      sort_updated: Recently updated
+      sort_popular: Trending
+      sort_downloads: Downloads
+      tags: Tags
+      any_tag: Any tag
+      statistics: Statistics
+      author: Author
+      side_label: Side
+      mod_ids: Mod IDs
+      find_author: Find author
+      clear_author: Clear author
+      apply: Apply filters
+      reset: Reset
+      results:
+        one: "%{count} project"
+        other: "%{count} projects"
+      downloads_count:
+        one: "%{count} download"
+        other: "%{count} downloads"
+      official_comments_count:
+        one: "%{count} official comment"
+        other: "%{count} official comments"
+      local_replies_count:
+        one: "%{count} local reply"
+        other: "%{count} local replies"
+      open_hint: Open the selected mod topic. Sign in to let the bot create its introduction on the first visit.
+      open_project: Open mod topic
+      opening: Opening mod topic…
+      topic_unavailable: This topic is currently unavailable.
+      load_error: Could not load the official mod library. Please try again later.
+      stale: "The official service is unavailable. Showing the list cached at %{date}."
+      retry: Retry
+      empty: No mods match these filters.
+      pagination: Mod library pagination
+      previous: Previous
+      next: Next
+      page: "Page %{number}"
+      by_author: "By %{author}"
+      side: "Side: %{value}"
+      identifiers: "In-game mod IDs: %{identifiers}"
+      original: Official mod page
+      source_unavailable: The official project is unavailable. Its historical introduction and local discussion remain; download buttons are disabled.
+      synced: "Last synced: %{date}"
+      sections: Mod details
+      description: Description
+      files: Files and versions
+      screenshot: Mod screenshot
+      latest_releases: Latest downloads
+      prerelease: Prerelease
+      download: Download
+      install: One-click install
+      install_hint: Requires a Vintage Story client with protocol link support (1.18.0-rc.1 or later); unavailable on macOS. Installs the specific version shown.
+      no_files: No files available.
+      compatible_versions: "Compatible game versions: %{versions}"
+      changelog: Changelog
+      show_more: Show more versions
+      comments_hint: Reply to this topic to join the local discussion. Official comments are not imported.
+      sides:
+        client: Client
+        server: Server
+        both: Client and server
+        universal: Client and server
+      # Official metadata names; unknown and custom tags keep their original text.
+      tag_names:
+        accessibility: Accessibility
+        addon: Addon
+        animals: Animals
+        armor: Armor
+        audio: Audio
+        automation: Automation
+        building: Building
+        client: Client
+        clientside: Clientside
+        clothing: Clothing
+        combat: Combat
+        compatibility: Compatibility
+        cosmetics: Cosmetics
+        crafting: Crafting
+        creatures: Creatures
+        decoration: Decoration
+        difficulty: Difficulty
+        economy: Economy
+        exploration: Exploration
+        farming: Farming
+        fix: Fix
+        food: Food
+        furniture: Furniture
+        gameplay: Gameplay
+        graphics: Graphics
+        hud: HUD
+        immersion: Immersion
+        immersive: Immersive
+        language: Language
+        library: Library
+        magic: Magic
+        map: Map
+        mining: Mining
+        modpack: Modpack
+        music: Music
+        optimization: Optimization
+        other: Other
+        overhaul: Overhaul
+        patch: Patch
+        qol: QoL
+        realism: Realism
+        server_specific: Server-Specific
+        shaders: Shaders
+        sound: Sound
+        storage: Storage
+        story: Story
+        structures: Structures
+        survival: Survival
+        technology: Technology
+        terrain: Terrain
+        texture_pack: Texture Pack
+        tools: Tools
+        translation: Translation
+        transportation: Transportation
+        travel_exploration: Travel & Exploration
+        tweak: Tweak
+        ui: UI
+        user_experience: User Experience
+        user_interface: User interface
+        utility: Utility
+        weapons: Weapons
+        worldgen: Worldgen
+      links:
+        homepageurl: Homepage
+        sourcecodeurl: Source code
+        issuetrackerurl: Issue tracker
+        wikiurl: Wiki
+        trailervideourl: Trailer

@@ -1,0 +1,149 @@
+zh_CN:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          vsmod: 复古物语模组库
+  js:
+    vsmod:
+      title: 复古物语模组库
+      logo_placeholder: VS
+      intro: 浏览复古物语官方模组，在本站话题中交流与评论。
+      search: 搜索模组
+      search_mode: 搜索方式
+      keyword_search: 关键词
+      semantic_search: AI 语义搜索
+      semantic_unavailable: AI 语义搜索尚未启用，请检查 Discourse AI 的向量搜索设置。
+      semantic_error: AI 搜索失败，请稍后重试。
+      semantic_hint: AI 按语义匹配已导入的模组话题，按相关性排序。结果取决于 Discourse AI 的向量索引。
+      game_version: 游戏版本
+      any_version: 所有版本
+      sort: 排序
+      sort_updated: 最近更新
+      sort_popular: 热门
+      sort_downloads: 下载量
+      tags: 标签
+      any_tag: 任意标签
+      statistics: 统计
+      author: 作者
+      side_label: 运行环境
+      mod_ids: 模组 ID
+      find_author: 查找作者
+      clear_author: 清除作者
+      apply: 筛选
+      reset: 重置
+      results:
+        other: "共 %{count} 个模组项目"
+      downloads_count:
+        other: "%{count} 次下载"
+      official_comments_count:
+        other: "官方评论 %{count}"
+      local_replies_count:
+        other: "本站回复 %{count}"
+      open_hint: 打开所选模组话题；首次打开时需要登录，机器人会自动创建介绍帖。
+      open_project: 打开模组话题
+      opening: 正在打开模组话题…
+      topic_unavailable: 此话题暂不可访问。
+      load_error: 无法加载官方模组库，请稍后重试。
+      stale: "官方服务暂不可用，正在显示 %{date} 缓存的列表。"
+      retry: 重试
+      empty: 没有符合条件的模组。
+      pagination: 模组库分页
+      previous: 上一页
+      next: 下一页
+      page: "第 %{number} 页"
+      by_author: "作者：%{author}"
+      side: "运行环境：%{value}"
+      identifiers: "游戏内模组 ID：%{identifiers}"
+      original: 官方模组页面
+      source_unavailable: 官方项目已不可用，保留历史介绍及本站讨论，下载按钮已停用。
+      synced: "最近同步：%{date}"
+      sections: 模组详情
+      description: 介绍
+      files: 文件与版本
+      screenshot: 模组截图
+      latest_releases: 最新下载
+      prerelease: 预发布版
+      download: 下载
+      install: 一键安装
+      install_hint: 需要安装支持协议链接的复古物语客户端（1.18.0-rc.1 或更新版本）；macOS 不支持。安装的是按钮所示的具体版本。
+      no_files: 暂无可下载文件。
+      compatible_versions: "兼容游戏版本：%{versions}"
+      changelog: 更新日志
+      show_more: 显示更多版本
+      comments_hint: 回复此话题即可参与本站评论；官方评论不会导入。
+      sides:
+        client: 客户端
+        server: 服务端
+        both: 客户端与服务端
+        universal: 客户端与服务端
+      # 官方元数据名称；未收录及自定义标签保留原文。
+      tag_names:
+        accessibility: 无障碍
+        addon: 扩展
+        animals: 动物
+        armor: 护甲
+        audio: 音频
+        automation: 自动化
+        building: 建筑
+        client: 客户端
+        clientside: 客户端
+        clothing: 服装
+        combat: 战斗
+        compatibility: 兼容性
+        cosmetics: 外观
+        crafting: 合成
+        creatures: 生物
+        decoration: 装饰
+        difficulty: 难度
+        economy: 经济
+        exploration: 探索
+        farming: 农业
+        fix: 修复
+        food: 食物
+        furniture: 家具
+        gameplay: 玩法
+        graphics: 图形
+        hud: 状态显示
+        immersion: 沉浸感
+        immersive: 沉浸体验
+        language: 语言
+        library: 前置库
+        magic: 魔法
+        map: 地图
+        mining: 采矿
+        modpack: 整合包
+        music: 音乐
+        optimization: 优化
+        other: 其他
+        overhaul: 大修
+        patch: 补丁
+        qol: 体验改进
+        realism: 写实
+        server_specific: 特定服务器专用
+        shaders: 着色器
+        sound: 声音
+        storage: 存储
+        story: 剧情
+        structures: 结构
+        survival: 生存
+        technology: 科技
+        terrain: 地形
+        texture_pack: 纹理包
+        tools: 工具
+        translation: 翻译
+        transportation: 交通运输
+        travel_exploration: 旅行与探索
+        tweak: 调整
+        ui: 界面
+        user_experience: 用户体验
+        user_interface: 用户界面
+        utility: 实用工具
+        weapons: 武器
+        worldgen: 世界生成
+      links:
+        homepageurl: 主页
+        sourcecodeurl: 源代码
+        issuetrackerurl: 问题反馈
+        wikiurl: 维基
+        trailervideourl: 介绍视频
