@@ -102,15 +102,6 @@ export default class VsmodModpackTopic extends Component {
             <div class="vsmod-topic__field"><dt>{{i18n
                   "vsmod.modpack.mods_label"
                 }}</dt><dd>{{this.latest.mods.length}}</dd></div>
-            <div class="vsmod-topic__field"><dt>{{i18n
-                  "vsmod.modpack.views_label"
-                }}</dt><dd>{{this.stats.views}}</dd></div>
-            <div class="vsmod-topic__field"><dt>{{i18n
-                  "vsmod.modpack.replies_label"
-                }}</dt><dd>{{this.stats.replies}}</dd></div>
-            <div class="vsmod-topic__field"><dt>{{i18n
-                  "vsmod.modpack.downloads_label"
-                }}</dt><dd>{{this.latest.downloadCount}}</dd></div>
             {{#if this.createdAt}}<div class="vsmod-topic__field"><dt>{{i18n
                     "vsmod.modpack.published_label"
                   }}</dt><dd>{{this.createdAt}}</dd></div>{{/if}}

@@ -521,8 +521,7 @@
     font-size: var(--font-0);
   }
 
-  &__versions label,
-  &__icon > label {
+  &__versions label {
     display: flex;
     flex-direction: column;
     gap: 0.3em;
@@ -543,7 +542,16 @@
   }
 
   &__summary {
-    grid-column: 1 / -1;
+    margin-top: 1em;
+
+    > label {
+      display: block;
+      margin-bottom: 0.3em;
+    }
+
+    .d-editor {
+      width: 100%;
+    }
   }
 
   .file-uploader__controls label:focus-within {
@@ -551,8 +559,13 @@
     outline-offset: 2px;
   }
 
-  &__manifest-uploader,
-  &__config-uploader {
+  &__upload-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3em;
+    min-height: 6rem;
     padding: 0.65em;
     border: 1px dashed var(--primary-low-mid);
     border-radius: var(--d-border-radius);
@@ -566,7 +579,7 @@
       position: static;
       inset: auto;
       display: flex;
-      justify-content: flex-start;
+      justify-content: center;
     }
 
     label {
@@ -595,20 +608,9 @@
     grid-template-columns: 8rem minmax(0, 1fr);
     gap: 1em;
     align-items: start;
-    border-radius: var(--d-border-radius);
-    transition:
-      outline-color 0.15s ease,
-      background-color 0.15s ease;
-
-    &[data-dragging="true"] {
-      outline: 2px solid var(--tertiary);
-      outline-offset: 0.35em;
-      background: var(--tertiary-very-low);
-    }
   }
 
-  &__manifest-uploader[data-dragging="true"],
-  &__config-uploader[data-dragging="true"] {
+  &__upload-zone[data-dragging="true"] {
     border-color: var(--tertiary);
     background: var(--tertiary-very-low);
   }
@@ -648,17 +650,8 @@
   }
 
   &__icon-controls {
-    display: grid;
-    gap: 0.5em;
-
     .file-uploader__controls {
       display: flex;
-    }
-
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.3em;
     }
 
     .btn-transparent {
@@ -670,15 +663,6 @@
       margin: 0;
       cursor: pointer;
     }
-
-    .control-instructions {
-      margin: 0;
-    }
-  }
-
-  [data-dragging="true"] .file-uploader__preview {
-    border-color: var(--tertiary);
-    background: var(--tertiary-very-low);
   }
 
   select {

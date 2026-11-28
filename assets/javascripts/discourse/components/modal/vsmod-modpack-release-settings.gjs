@@ -7,6 +7,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
+import DEditor from "discourse/ui-kit/d-editor";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -50,47 +51,9 @@ export default class VsmodModpackReleaseSettings extends Component {
     );
   }
 
-  get selectedIcon() {
-    return this.release.iconUploadId || this.release.modpackIcon || "";
-  }
-
-  get iconOptions() {
-    if (
-      this.release.modpackIcon &&
-      !this.icons.some((icon) => icon.id === this.release.modpackIcon)
-    ) {
-      return [
-        ...this.icons,
-        {
-          id: this.release.modpackIcon,
-          name: i18n("vsmod.modpack.imported_icon"),
-        },
-      ];
-    }
-    return this.icons;
-  }
-
   @action
   updateField(name, event) {
     this.release = { ...this.release, [name]: event.target.value };
-  }
-
-  @action
-  reuseIcon(event) {
-    const release = { ...this.release };
-    delete release.iconUploadId;
-    delete release.modpackIcon;
-    delete release.iconUrl;
-    const icon = this.iconOptions.find(
-      (option) => String(option.id) === event.target.value
-    );
-    if (typeof icon?.id === "number") {
-      release.iconUploadId = icon.id;
-      release.iconUrl = icon.url;
-    } else if (icon) {
-      release.modpackIcon = icon.id;
-    }
-    this.release = release;
   }
 
   @action
@@ -290,17 +253,17 @@ export default class VsmodModpackReleaseSettings extends Component {
                   placeholder="1.22.7"
                   {{on "input" (fn this.updateField "gameVersion")}}
                 /></label>
-              <label class="vsmod-modpack-settings__summary">
-                <span>{{i18n "vsmod.modpack.summary"}}</span>
-                <textarea
-                  class="d-input"
-                  rows="3"
-                  {{on "input" (fn this.updateField "modpackSummary")}}
-                >{{this.release.modpackSummary}}</textarea>
-              </label>
+            </div>
+            <div class="vsmod-modpack-settings__summary">
+              <label>{{i18n "vsmod.modpack.summary"}}</label>
+              <DEditor
+                @value={{this.release.modpackSummary}}
+                @change={{fn this.updateField "modpackSummary"}}
+                class="group-form-bio input-xxlarge"
+              />
             </div>
             <div
-              class="file-uploader vsmod-modpack-settings__manifest-uploader"
+              class="file-uploader vsmod-modpack-settings__upload-zone vsmod-modpack-settings__manifest-uploader"
               data-dragging={{eq this.dropTarget "manifest"}}
               {{on "dragover" (fn this.dragOver "manifest")}}
               {{on "dragleave" (fn this.dragLeave "manifest")}}
@@ -320,16 +283,13 @@ export default class VsmodModpackReleaseSettings extends Component {
                     {{on "change" (fn this.importFiles "manifest")}}
                   /></label>
               </div>
+              <span class="control-instructions">{{i18n
+                  "vsmod.modpack.upload_drop_hint"
+                }}</span>
             </div>
             <section class="vsmod-modpack-settings__icon">
               <h3>{{i18n "vsmod.modpack.icon"}}</h3>
-              <div
-                class="vsmod-modpack-settings__icon-layout"
-                data-dragging={{eq this.dropTarget "icon"}}
-                {{on "dragover" (fn this.dragOver "icon")}}
-                {{on "dragleave" (fn this.dragLeave "icon")}}
-                {{on "drop" (fn this.dropFiles "icon")}}
-              >
+              <div class="vsmod-modpack-settings__icon-layout">
                 <div
                   class="file-uploader no-repeat contain-image vsmod-modpack-settings__icon-uploader"
                 >
@@ -340,7 +300,13 @@ export default class VsmodModpackReleaseSettings extends Component {
                       />{{else}}{{dIcon "image"}}{{/if}}
                   </div>
                 </div>
-                <div class="vsmod-modpack-settings__icon-controls">
+                <div
+                  class="file-uploader vsmod-modpack-settings__upload-zone vsmod-modpack-settings__icon-controls"
+                  data-dragging={{eq this.dropTarget "icon"}}
+                  {{on "dragover" (fn this.dragOver "icon")}}
+                  {{on "dragleave" (fn this.dragLeave "icon")}}
+                  {{on "drop" (fn this.dropFiles "icon")}}
+                >
                   <div class="file-uploader__controls">
                     <label
                       class="btn btn-transparent"
@@ -364,18 +330,6 @@ export default class VsmodModpackReleaseSettings extends Component {
                         "vsmod.modpack.pending_resource"
                         name=this.pendingIcon
                       }}</p>{{/if}}
-                  <label><span>{{i18n "vsmod.modpack.reuse_icon"}}</span><select
-                      {{on "change" this.reuseIcon}}
-                    ><option
-                        value=""
-                        selected={{eq this.selectedIcon ""}}
-                      >{{i18n "vsmod.modpack.no_icon"}}</option>{{#each
-                        this.iconOptions
-                        as |icon|
-                      }}<option
-                          value={{icon.id}}
-                          selected={{eq icon.id this.selectedIcon}}
-                        >{{icon.name}}</option>{{/each}}</select></label>
                 </div>
               </div>
             </section>
@@ -385,7 +339,7 @@ export default class VsmodModpackReleaseSettings extends Component {
                   "vsmod.modpack.config_hint"
                 }}</p>
               <div
-                class="file-uploader vsmod-modpack-settings__config-uploader"
+                class="file-uploader vsmod-modpack-settings__upload-zone vsmod-modpack-settings__config-uploader"
                 data-dragging={{eq this.dropTarget "config"}}
                 {{on "dragover" (fn this.dragOver "config")}}
                 {{on "dragleave" (fn this.dragLeave "config")}}
@@ -404,10 +358,10 @@ export default class VsmodModpackReleaseSettings extends Component {
                       multiple
                       {{on "change" (fn this.importFiles "config")}}
                     /></label>
-                  <span class="control-instructions">{{i18n
-                      "vsmod.modpack.upload_drop_hint"
-                    }}</span>
                 </div>
+                <span class="control-instructions">{{i18n
+                    "vsmod.modpack.upload_drop_hint"
+                  }}</span>
               </div>
               <ul class="vsmod-modpack-settings__configs">
                 {{#each this.configs key="@index" as |file index|}}
