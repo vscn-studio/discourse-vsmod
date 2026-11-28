@@ -72,7 +72,15 @@ export default class VsmodModpackAddMod extends Component {
     if (!release) {
       return;
     }
-    this.args.model.onAdd({ modId: release.modId, version: release.version });
+    this.args.model.onAdd({
+      modId: release.modId,
+      version: release.version,
+      name: this.selectedMod.name,
+      logo: this.selectedMod.logo,
+      author: this.selectedMod.author,
+      summary: this.selectedMod.summary,
+      url: this.selectedMod.url,
+    });
     this.args.closeModal();
   }
 

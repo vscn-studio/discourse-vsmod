@@ -3,7 +3,6 @@ import { tracked } from "@glimmer/tracking";
 import { array, fn } from "@ember/helper";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
-import { i18n } from "discourse-i18n";
 import VsmodModpackReleaseEditor from "./vsmod-modpack-release-editor";
 
 class ModpackEditor extends Component {
@@ -116,9 +115,6 @@ class ModpackEditor extends Component {
             />
           {{/each}}
         </div>
-        <p class="vsmod-modpack-composer__hint">{{i18n
-            "vsmod.modpack.composer_hint"
-          }}</p>
       {{/if}}
     </section>
   </template>

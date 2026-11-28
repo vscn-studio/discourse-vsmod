@@ -29,6 +29,7 @@ after_initialize do
     :json,
     max_length: 1_048_576
   )
+  register_topic_custom_field_type("vsmod_modpack_downloads", :json)
   add_permitted_post_create_param(:vsmod_manifest)
   allow_new_queued_post_payload_attribute(:vsmod_manifest)
   add_permitted_post_update_param(:vsmod_manifest) do |post, value|
@@ -106,6 +107,16 @@ after_initialize do
     end
     manifest
   end
+
+  add_to_serializer(
+    :post,
+    :vsmod_modpack_stats,
+    include_condition: -> do
+      SiteSetting.vsmod_enabled && object.is_first_post? && !object.hidden? &&
+        !object.trashed? && scope.can_see?(object.topic) &&
+        object.topic.custom_fields[DiscourseVsmod::Modpack::FIELD].present?
+    end
+  ) { DiscourseVsmod::Modpack.stats(object.topic) }
 
   reloadable_patch do
     SiteSetting.singleton_class.prepend(DiscourseVsmod::SiteSettingLabels)

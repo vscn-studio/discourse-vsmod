@@ -1,12 +1,13 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
+import DSegmentedControl from "discourse/components/d-segmented-control";
 import PostCookedHtml from "discourse/components/post/cooked-html";
 import getURL, { getAbsoluteURL } from "discourse/lib/get-url";
 import { eq } from "discourse/truth-helpers";
-import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
+import { localizeDate } from "../lib/vsmod-localization";
 import VsmodModpackContents from "./vsmod-modpack-contents";
 
 export default class VsmodModpackTopic extends Component {
@@ -40,6 +41,36 @@ export default class VsmodModpackTopic extends Component {
     return this.releases[0];
   }
 
+  get tabs() {
+    return [
+      { value: "description", label: i18n("vsmod.description") },
+      { value: "versions", label: i18n("vsmod.modpack.versions") },
+    ];
+  }
+
+  get createdAt() {
+    return localizeDate(
+      this.args.outletArgs.post.vsmod_modpack_stats?.created_at
+    );
+  }
+
+  get updatedAt() {
+    return localizeDate(
+      this.args.outletArgs.post.vsmod_modpack_stats?.updated_at
+    );
+  }
+
+  get stats() {
+    return (
+      this.args.outletArgs.post.vsmod_modpack_stats || {
+        downloads: {},
+        views: 0,
+        replies: 0,
+        summary: "",
+      }
+    );
+  }
+
   @action
   setTab(tab) {
     this.tab = tab;
@@ -71,13 +102,31 @@ export default class VsmodModpackTopic extends Component {
           <div class="vsmod-topic__stats"><span>{{i18n
                 "vsmod.modpack.mods_count"
                 count=this.latest.mods.length
+              }}</span><span>{{i18n
+                "vsmod.modpack.views"
+                count=this.stats.views
+              }}</span><span>{{i18n
+                "vsmod.local_replies_count"
+                count=this.stats.replies
+              }}</span><span>{{i18n
+                "vsmod.modpack.downloads"
+                count=(get this.stats.downloads this.latest.modpackVersion)
+              }}</span><span>{{i18n
+                "vsmod.created_at"
+                date=this.createdAt
+              }}</span><span>{{i18n
+                "vsmod.updated_at"
+                date=this.updatedAt
               }}</span></div>
+          {{#if this.stats.summary}}<p
+              class="vsmod-modpack-topic__summary"
+            >{{this.stats.summary}}</p>{{/if}}
           <div class="vsmod-release__actions">
             <a
               class="btn btn-primary raw-link"
               href={{this.latest.downloadUrl}}
               download="modpack.json"
-            >{{i18n "vsmod.modpack.download"}}</a>
+            >{{i18n "vsmod.modpack.download_short"}}</a>
             <a
               class="btn btn-default"
               href={{this.latest.installUrl}}
@@ -91,17 +140,12 @@ export default class VsmodModpackTopic extends Component {
         role="group"
         aria-label={{i18n "vsmod.sections"}}
       >
-        <DButton
-          @label="vsmod.description"
-          @action={{fn this.setTab "description"}}
-          @ariaPressed={{eq this.tab "description"}}
-          class={{if (eq this.tab "description") "btn-primary"}}
-        />
-        <DButton
-          @label="vsmod.modpack.versions"
-          @action={{fn this.setTab "versions"}}
-          @ariaPressed={{eq this.tab "versions"}}
-          class={{if (eq this.tab "versions") "btn-primary"}}
+        <DSegmentedControl
+          @name="vsmod-modpack-topic-tab"
+          @label="vsmod.sections"
+          @items={{this.tabs}}
+          @value={{this.tab}}
+          @onSelect={{this.setTab}}
         />
       </div>
       {{#if (eq this.tab "description")}}
@@ -133,6 +177,25 @@ export default class VsmodModpackTopic extends Component {
                   <div class="vsmod-release__compatibility"><span>{{i18n
                         "vsmod.game_version"
                       }}</span><span>{{release.gameVersion}}</span></div>
+                  <div class="vsmod-release__facts"><span>{{i18n
+                        "vsmod.modpack.mods_count"
+                        count=release.mods.length
+                      }}</span><span>{{i18n
+                        "vsmod.modpack.downloads"
+                        count=(get this.stats.downloads release.modpackVersion)
+                      }}</span><span>{{i18n
+                        "vsmod.modpack.views"
+                        count=this.stats.views
+                      }}</span><span>{{i18n
+                        "vsmod.local_replies_count"
+                        count=this.stats.replies
+                      }}</span><span>{{i18n
+                        "vsmod.created_at"
+                        date=this.createdAt
+                      }}</span><span>{{i18n
+                        "vsmod.updated_at"
+                        date=this.updatedAt
+                      }}</span></div>
                 </div>
               </div>
               <div class="vsmod-release__actions">
@@ -140,7 +203,7 @@ export default class VsmodModpackTopic extends Component {
                   class="btn btn-primary raw-link"
                   href={{release.downloadUrl}}
                   download="modpack.json"
-                >{{i18n "vsmod.modpack.download"}}</a>
+                >{{i18n "vsmod.modpack.download_short"}}</a>
                 <a
                   class="btn btn-default"
                   href={{release.installUrl}}

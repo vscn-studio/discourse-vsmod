@@ -31,6 +31,13 @@ en:
         config_path: Relative path inside ModConfig
         remove_file: Remove configuration file
         config_hint: Select files of a type allowed by the forum. Paths are relative to ModConfig and may include subdirectories. Matching paths are replaced.
+        views:
+          one: "%{count} view"
+          other: "%{count} views"
+        downloads:
+          one: "%{count} download"
+          other: "%{count} downloads"
+        download_short: Download
         missing_resources: Upload local icons and configuration files referenced by the manifest before saving.
         pending_resource: "Upload required — %{name}"
         imported_icon: Imported icon
@@ -54,7 +61,6 @@ en:
         imported: "Imported %{name}"
         gameVersion: Game version
         modpackVersion: Modpack version
-        composer_hint: Use the title for the name and the body for the introduction. Configure each version to import its manifest, icon and configuration files. Edit the first post to add versions. The first row is the latest.
         download: Download modpack.json
         one_click_download: One-click download
         one_click_download_hint: Open this modpack in MVL to confirm import and download. Requires MVL with mvl protocol support.
@@ -148,6 +154,8 @@ en:
       original: Official mod page
       source_unavailable: The official project is unavailable. Its historical introduction and local discussion remain; download buttons are disabled.
       synced: "Last synced: %{date}"
+      created_at: "Published %{date}"
+      updated_at: "Updated %{date}"
       sections: Mod details
       description: Description
       files: Files and versions

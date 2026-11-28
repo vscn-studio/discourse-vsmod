@@ -15,6 +15,7 @@ DiscourseVsmod::Engine.routes.draw do
         upload_id: /\d+/
       }
   get "/modpacks/mods" => "modpacks#mods"
+  get "/modpacks/mods/details" => "modpacks#details"
   get "/modpacks/mods/:asset_id/releases" => "modpacks#releases",
       :constraints => {
         asset_id: /\d+/

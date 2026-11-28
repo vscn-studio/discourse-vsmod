@@ -37,6 +37,9 @@ module("Integration | Component | Modpack composer", function (hooks) {
   });
 
   test("adds a pinned mod in a modal and removes it from the expandable list", async function (assert) {
+    pretender.get("/moddb/modpacks/mods/details.json", () =>
+      response({ mods: [{ modId: "existing", version: "1.0.0" }] })
+    );
     pretender.get("/moddb/modpacks/mods.json", () =>
       response({ mods: [{ assetid: 123, name: "Example mod" }] })
     );
@@ -65,7 +68,7 @@ module("Integration | Component | Modpack composer", function (hooks) {
     assert.dom(".vsmod-modpack-add-mod").doesNotExist();
     assert
       .dom(".vsmod-modpack-editor__mods li:last-child strong")
-      .hasText("example");
+      .hasText("Example mod");
     assert
       .dom(".vsmod-modpack-editor__mods li:last-child span")
       .hasText("2.0.0");

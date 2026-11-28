@@ -11,6 +11,7 @@ export default apiInitializer((api) => {
   }
   api.addTrackedPostProperties("vsmod");
   api.addTrackedPostProperties("vsmod_modpack");
+  api.addTrackedPostProperties("vsmod_modpack_stats");
   api.serializeOnCreate("vsmod_manifest", "vsmodManifest");
   api.serializeOnUpdate("vsmod_manifest", "vsmodManifest");
   api.serializeToDraft("vsmod_manifest", "vsmodManifest");

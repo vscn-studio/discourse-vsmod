@@ -6,7 +6,7 @@ module ::DiscourseVsmod
     skip_before_action :check_xhr, only: %i[download manifest resource]
     skip_before_action :redirect_to_login_if_required,
                        only: %i[download manifest resource]
-    before_action :ensure_logged_in, only: %i[import mods releases upload]
+    before_action :ensure_logged_in, only: %i[import mods details releases upload]
     before_action :find_topic, only: %i[download manifest contents resource]
 
     rescue_from ModpackManifest::Invalid do
@@ -112,6 +112,8 @@ module ::DiscourseVsmod
     end
 
     def download
+      release = Modpack.release(@topic, params[:version])
+      Modpack.track_download(@topic, release["modpackVersion"])
       send_data JSON.pretty_generate(export_manifest),
                 filename: "modpack.json",
                 type: "application/json",
@@ -146,8 +148,28 @@ module ::DiscourseVsmod
                mods:
                  matches
                    .first(30)
-                   .map { |project| project.slice("assetid", "name") }
+                   .map do |project|
+                     project
+                       .slice("assetid", "name", "logo", "author", "summary")
+                       .merge(
+                         "logo" =>
+                           Content.safe_url(
+                             project["logo"] || project["logofile"] ||
+                               project["logofiledb"]
+                           ),
+                         "url" =>
+                           "https://mods.vintagestory.at/show/mod/" +
+                             project["assetid"].to_i.to_s
+                       )
+                   end
              }
+    end
+
+    def details
+      limit_search!
+      ids = params[:ids].to_s.split(",").map(&:strip).uniq.first(200)
+      mods = ids.map { |id| { "modId" => id, "version" => "" } }
+      render json: { mods: Modpack.mod_details(mods, current_user) }
     end
 
     def releases

@@ -94,6 +94,15 @@ RSpec.describe "Modpack publishing" do
     expect(response.status).to eq(404)
   end
 
+  it "counts manifest downloads per release for the topic details" do
+    sign_in(user)
+    topic = publish
+    2.times { get "/moddb/modpacks/#{topic.id}/download.json" }
+    expect(
+      DiscourseVsmod::Modpack.stats(topic)["downloads"]
+    ).to eq("1.0.0" => 2)
+  end
+
   describe "anonymous access when login is required" do
     before do
       SiteSetting.login_required = true
@@ -223,7 +232,19 @@ RSpec.describe "Modpack publishing" do
     sign_in(user)
     get "/moddb/modpacks/mods.json", params: { q: "EXAMPLETOOLS" }
     expect(response.parsed_body["mods"]).to eq(
-      [project.slice("assetid", "name")]
+      [
+        project
+          .slice("assetid", "name", "author")
+          .merge(
+            "logo" =>
+              DiscourseVsmod::Content.safe_url(
+                project["logo"] || project["logofile"] ||
+                  project["logofiledb"]
+              ),
+            "url" =>
+              "https://mods.vintagestory.at/show/mod/#{project["assetid"].to_i}"
+          )
+      ]
     )
     get "/moddb/modpacks/mods/12034/releases.json"
     expect(response.status).to eq(200)

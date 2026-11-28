@@ -31,6 +31,11 @@ zh_CN:
         config_path: ModConfig 内的相对路径
         remove_file: 移除配置文件
         config_hint: 可多选站点允许上传的文件类型。路径相对于 ModConfig，可填写子目录，同路径文件会被替换。
+        views:
+          other: "%{count} 次浏览"
+        downloads:
+          other: "%{count} 次下载"
+        download_short: 下载
         missing_resources: 请先上传清单引用的本地图标和配置文件，再保存。
         pending_resource: "待上传 — %{name}"
         imported_icon: 已导入的图标
@@ -54,7 +59,6 @@ zh_CN:
         imported: "已导入 %{name}"
         gameVersion: 游戏版本
         modpackVersion: 整合包版本
-        composer_hint: 标题填写名称，正文填写介绍。每行一个版本，在版本设置中导入清单、图标和配置文件。编辑首帖可添加版本，首行为最新版。
         download: 下载 modpack.json
         one_click_download: 一键下载
         one_click_download_hint: 在 MVL 中确认导入并下载整合包，需要安装支持 mvl 协议的 MVL。
@@ -142,6 +146,8 @@ zh_CN:
       original: 官方模组页面
       source_unavailable: 官方项目已不可用，保留历史介绍及本站讨论，下载按钮已停用。
       synced: "最近同步：%{date}"
+      created_at: "发布于 %{date}"
+      updated_at: "更新于 %{date}"
       sections: 模组详情
       description: 介绍
       files: 文件与版本

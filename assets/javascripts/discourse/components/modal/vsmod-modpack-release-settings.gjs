@@ -236,6 +236,7 @@ export default class VsmodModpackReleaseSettings extends Component {
           <fieldset disabled={{this.busy}}>
             <div class="vsmod-modpack-settings__versions">
               <label><span>{{i18n "vsmod.modpack.modpackVersion"}}</span><input
+                  class="d-input"
                   type="text"
                   required
                   value={{this.release.modpackVersion}}
@@ -243,6 +244,7 @@ export default class VsmodModpackReleaseSettings extends Component {
                   {{on "input" (fn this.updateField "modpackVersion")}}
                 /></label>
               <label><span>{{i18n "vsmod.modpack.gameVersion"}}</span><input
+                  class="d-input"
                   type="text"
                   required
                   value={{this.release.gameVersion}}
@@ -262,7 +264,11 @@ export default class VsmodModpackReleaseSettings extends Component {
               /></label>
             <section class="vsmod-modpack-settings__icon">
               <h3>{{i18n "vsmod.modpack.icon"}}</h3>
-              {{#if this.iconUrl}}<img src={{this.iconUrl}} alt="" />{{/if}}
+              <div class="vsmod-modpack-settings__icon-preview">
+                {{#if this.iconUrl}}<img src={{this.iconUrl}} alt="" />{{else}}
+                  {{dIcon "image"}}
+                {{/if}}
+              </div>
               {{#if this.pendingIcon}}<p
                   class="vsmod-modpack-settings__hint"
                 >{{i18n
@@ -306,6 +312,7 @@ export default class VsmodModpackReleaseSettings extends Component {
               <ul class="vsmod-modpack-settings__configs">
                 {{#each this.configs key="@index" as |file index|}}
                   <li><div class="vsmod-modpack-settings__config"><input
+                        class="d-input"
                         aria-label={{i18n "vsmod.modpack.config_path"}}
                         type="text"
                         value={{file.path}}

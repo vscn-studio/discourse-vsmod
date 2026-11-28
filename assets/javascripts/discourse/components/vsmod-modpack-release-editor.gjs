@@ -4,6 +4,7 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
@@ -15,7 +16,41 @@ export default class VsmodModpackReleaseEditor extends Component {
   @service modal;
 
   @tracked expanded = false;
+  @tracked modDetails = {};
   contentsId = `vsmod-modpack-editor-${dUniqueId()}`;
+  detailsLoaded = false;
+
+  get mods() {
+    return this.args.release.mods.map((mod) => ({
+      ...(this.modDetails[mod.modId.toLowerCase()] || {}),
+      ...mod,
+      name:
+        this.modDetails[mod.modId.toLowerCase()]?.name || mod.name || mod.modId,
+    }));
+  }
+
+  async loadModDetails() {
+    const ids = this.args.release.mods.map((mod) => mod.modId);
+    if (!ids.length) {
+      return;
+    }
+    try {
+      const mods = [];
+      for (let start = 0; start < ids.length; start += 200) {
+        const result = await ajax("/moddb/modpacks/mods/details.json", {
+          data: { ids: ids.slice(start, start + 200).join(",") },
+        });
+        mods.push(...result.mods);
+      }
+      if (!this.isDestroying) {
+        this.modDetails = Object.fromEntries(
+          mods.map((mod) => [mod.modId.toLowerCase(), mod])
+        );
+      }
+    } catch {
+      this.detailsLoaded = false;
+    }
+  }
 
   @action
   openSettings() {
@@ -31,13 +66,23 @@ export default class VsmodModpackReleaseEditor extends Component {
   @action
   saveSettings(release) {
     if (!this.isDestroying) {
+      this.modDetails = {};
+      this.detailsLoaded = false;
       this.args.onChange(release);
+      if (this.expanded) {
+        this.detailsLoaded = true;
+        this.loadModDetails();
+      }
     }
   }
 
   @action
   toggleMods() {
     this.expanded = !this.expanded;
+    if (this.expanded && !this.detailsLoaded) {
+      this.detailsLoaded = true;
+      this.loadModDetails();
+    }
   }
 
   @action
@@ -55,10 +100,14 @@ export default class VsmodModpackReleaseEditor extends Component {
     if (this.isDestroying) {
       return;
     }
+    this.modDetails = {
+      ...this.modDetails,
+      [mod.modId.toLowerCase()]: mod,
+    };
     const mods = this.args.release.mods.filter(
       (item) => item.modId.toLowerCase() !== mod.modId.toLowerCase()
     );
-    mods.push(mod);
+    mods.push({ modId: mod.modId, version: mod.version });
     this.args.onChange({ ...this.args.release, mods });
     this.expanded = true;
   }
@@ -144,16 +193,28 @@ export default class VsmodModpackReleaseEditor extends Component {
       </div>
       {{#if this.expanded}}
         <ul id={{this.contentsId}} class="vsmod-modpack-editor__mods">
-          {{#each @release.mods key="modId" as |mod|}}
+          {{#each this.mods key="modId" as |mod|}}
             <li class="vsmod-modpack-topic__mod-card">
-              <div class="vsmod-modpack-topic__mod-cover">{{dIcon
-                  "cubes"
-                }}</div>
+              {{#if mod.logo}}<img
+                  class="vsmod-modpack-topic__mod-cover"
+                  src={{mod.logo}}
+                  alt=""
+                  loading="lazy"
+                />{{else}}<div class="vsmod-modpack-topic__mod-cover">{{dIcon
+                    "cubes"
+                  }}</div>{{/if}}
               <div class="vsmod-modpack-topic__mod-copy">
                 <div class="vsmod-modpack-topic__mod-meta">
-                  <strong>{{mod.modId}}</strong>
+                  {{#if mod.url}}<a
+                      href={{mod.url}}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >{{mod.name}}</a>{{else}}<strong
+                    >{{mod.name}}</strong>{{/if}}
                   <span>{{mod.version}}</span>
                 </div>
+                {{#if mod.author}}<p>{{mod.author}}</p>{{/if}}
+                {{#if mod.summary}}<p>{{mod.summary}}</p>{{/if}}
               </div>
               <DButton
                 @icon="trash-can"

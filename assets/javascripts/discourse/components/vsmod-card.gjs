@@ -3,7 +3,7 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
-import { localizeMetadata } from "../lib/vsmod-localization";
+import { localizeDate, localizeMetadata } from "../lib/vsmod-localization";
 
 export default class VsmodCard extends Component {
   get tags() {
@@ -19,6 +19,10 @@ export default class VsmodCard extends Component {
     return getURL(
       this.args.item.topic_url || `/moddb?open=${this.args.item.assetid}`
     );
+  }
+
+  get updatedAt() {
+    return localizeDate(this.args.item.updated_at);
   }
 
   <template>
@@ -55,6 +59,15 @@ export default class VsmodCard extends Component {
               }}</span>
             <span>{{@item.game_version}}</span>
             <span>{{@item.version}}</span>
+            <span>{{i18n
+                "vsmod.modpack.downloads"
+                count=@item.downloads
+              }}</span>
+            <span>{{i18n "vsmod.modpack.views" count=@item.views}}</span>
+            {{#if this.updatedAt}}<span>{{i18n
+                  "vsmod.updated_at"
+                  date=this.updatedAt
+                }}</span>{{/if}}
           {{else}}
             <span>{{i18n "vsmod.downloads_count" count=@item.downloads}}</span>
             <span>{{i18n
