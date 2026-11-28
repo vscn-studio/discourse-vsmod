@@ -174,6 +174,26 @@ RSpec.describe "Vintage Story mod library" do
     expect(response.parsed_body["topic_id"]).to eq(topic_id)
   end
 
+  it "opens a new mod when the shared bot's daily topic quota is exhausted" do
+    bot = Fabricate(:user, trust_level: TrustLevel[2], created_at: 1.week.ago)
+    SiteSetting.vsmod_bot_username = bot.username
+    SiteSetting.max_topics_per_day = 1
+    SiteSetting.max_topics_in_first_day = 1
+    sign_in(user)
+    allow(RateLimiter).to receive(:disabled?).and_return(false)
+    quota = Topic.new(user: bot, archetype: Archetype.default).limit_topics_per_day
+    quota.performed!
+    expect(quota.can_perform?).to eq(false)
+
+    post "/moddb/projects/12034/topic.json"
+
+    expect(response.status).to eq(201)
+    expect(Topic.find(response.parsed_body.fetch("topic_id")).user_id).to eq(bot.id)
+    expect(quota.can_perform?).to eq(false)
+  ensure
+    quota&.clear!
+  end
+
   it "does not confuse the API record ID with the official page ID" do
     sign_in(user)
     post "/moddb/projects/890/topic.json"

@@ -19,7 +19,6 @@ en:
     vsmod_embedding_batch_size: Maximum catalog embeddings generated per minute using the Discourse AI model. Includes projects without topics and consumes the configured provider's quota.
   vsmod:
     modpack_invalid: Invalid modpack manifest. Each release needs a game version, a unique modpack version and 1–2000 mods with unique IDs and pinned versions. Maximum file size is 1 MB.
-    modpack_sync_preview_error: Could not read the API mod list. Check the URL, response format and official catalog matches.
     settings:
       vsmod_enabled: Enable ModDB
       vsmod_category_id: Mod topic category

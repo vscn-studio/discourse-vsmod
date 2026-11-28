@@ -41,8 +41,6 @@ module ::DiscourseVsmod
             if release.key?("modpackSummary")
               normalized["modpackSummary"] = text(release["modpackSummary"], 1000)
             end
-            normalized["autoSync"] = auto_sync(release["autoSync"]) if
-              release.key?("autoSync")
             normalized
           end
       }
@@ -78,22 +76,6 @@ module ::DiscourseVsmod
         .flat_map { |project| Array(project["modidstrs"]) }
         .map { |id| id.to_s.downcase }
         .to_set
-    end
-
-    def self.auto_sync(value)
-      raise Invalid unless value.is_a?(Hash)
-      enabled = value["enabled"]
-      raise Invalid unless [true, false].include?(enabled)
-      url = text(value["url"], 2000)
-      if enabled
-        uri = URI.parse(url)
-        unless uri.scheme == "https" && uri.host.present? && uri.userinfo.nil?
-          raise Invalid
-        end
-      end
-      { "enabled" => enabled, "url" => url }
-    rescue URI::InvalidURIError
-      raise Invalid
     end
 
     def self.resources(input, allow_relative: false)

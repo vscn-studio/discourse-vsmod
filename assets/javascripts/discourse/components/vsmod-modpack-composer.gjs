@@ -45,12 +45,6 @@ class ModpackEditor extends Component {
     return [...icons.values()];
   }
 
-  get versions() {
-    return this.rows
-      .map(({ release }) => release.modpackVersion)
-      .filter(Boolean);
-  }
-
   @action
   toggleDetails() {
     this.expanded = !this.expanded;
@@ -75,7 +69,6 @@ class ModpackEditor extends Component {
           iconUrl: this.rows[0].release.iconUrl,
           modpackIcon: this.rows[0].release.modpackIcon,
           modpackSummary: this.rows[0].release.modpackSummary,
-          autoSync: this.rows[0].release.autoSync,
           mods: [],
         },
       },
@@ -117,7 +110,6 @@ class ModpackEditor extends Component {
               @release={{row.release}}
               @name={{@model.title}}
               @icons={{this.icons}}
-              @versions={{this.versions}}
               @onChange={{fn this.updateRelease row.id}}
               @onRemove={{fn this.removeRelease row.id}}
               @onlyRelease={{this.onlyRelease}}

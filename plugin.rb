@@ -58,6 +58,13 @@ after_initialize do
     end
   end
 
+  on(:before_create_topic) do |topic, creator|
+    # Catalog imports are requested by individually rate-limited users but share one author.
+    if creator.opts[:vsmod_catalog_import] == true
+      topic.define_singleton_method(:limit_topics_per_day) { nil }
+    end
+  end
+
   # Queued topics validate through TopicCreator and skip validation on approval.
   %i[after_validate_topic before_create_topic].each do |event|
     on(event) do |topic, creator|

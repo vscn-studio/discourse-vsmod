@@ -58,7 +58,6 @@ export default class VsmodModpackReleaseEditor extends Component {
       model: {
         release: this.args.release,
         icons: this.args.icons,
-        versions: this.args.versions,
         onSave: this.saveSettings,
       },
     });

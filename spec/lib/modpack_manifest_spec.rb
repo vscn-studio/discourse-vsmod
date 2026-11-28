@@ -128,22 +128,10 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
     expect(result["removedMods"]).to eq(["unlisted"])
   end
 
-  it "validates and preserves automatic sync settings in each release" do
-    release = manifest.merge(
-      "autoSync" => {
-        "enabled" => true,
-        "url" => "https://api.example.com/api"
-      }
-    )
-    expect(described_class.normalize(release)["releases"].first["autoSync"]).to eq(
-      "enabled" => true,
-      "url" => "https://api.example.com/api"
-    )
-    expect do
-      described_class.normalize(
-        release.merge("autoSync" => { "enabled" => true, "url" => "http://localhost/api" })
-      )
-    end.to raise_error(described_class::Invalid)
+  it "keeps releases created by the retired API sync when reading a stored manifest" do
+    release = manifest.merge("modpackVersion" => "2026.1129.1")
+    stored = release.merge("autoSync" => { "enabled" => true, "url" => "https://example.com/api" })
+    expect(described_class.normalize("releases" => [stored])).to eq(described_class.normalize(release))
   end
 
   it "roundtrips uploaded and remote resources independently for each release" do

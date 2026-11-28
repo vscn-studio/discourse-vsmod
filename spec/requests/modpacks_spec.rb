@@ -218,9 +218,6 @@ RSpec.describe "Modpack publishing" do
 
       post "/moddb/modpacks/import.json", params: { manifest: manifest.to_json }
       expect(response.status).to eq(403)
-      post "/moddb/modpacks/auto-sync/preview.json",
-           params: { url: "https://api.example.com/api", versions: [] }
-      expect(response.status).to eq(403)
     end
   end
 

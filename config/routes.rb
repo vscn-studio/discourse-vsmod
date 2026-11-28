@@ -9,7 +9,6 @@ DiscourseVsmod::Engine.routes.draw do
   get "/modpacks" => "modpacks#index"
   get "/modpacks/authors" => "modpacks#authors"
   post "/modpacks/import" => "modpacks#import"
-  post "/modpacks/auto-sync/preview" => "modpacks#preview_auto_sync"
   post "/modpacks/uploads" => "modpacks#upload"
   get "/modpacks/:topic_id/resources/:upload_id" => "modpacks#resource",
       :constraints => {

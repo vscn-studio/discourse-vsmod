@@ -2,10 +2,8 @@
 
 module ::Jobs
   class VsmodModpackAutoSync < ::Jobs::Base
-    def execute(args)
-      ::DiscourseVsmod::ModpackAutoSync.refresh(args[:topic_id])
-    ensure
-      Discourse.redis.del("vsmod:modpack-auto-sync-queued:#{args[:topic_id]}")
+    # Jobs queued before the API sync feature was removed may still run.
+    def execute(_args)
     end
   end
 end

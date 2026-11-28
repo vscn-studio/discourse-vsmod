@@ -20,7 +20,6 @@ export default class VsmodModpackReleaseSettings extends Component {
   @tracked importName;
   @tracked dropTarget;
   @tracked removedMods = [];
-  @tracked syncPreviewLoaded = false;
 
   constructor() {
     super(...arguments);
@@ -56,14 +55,6 @@ export default class VsmodModpackReleaseSettings extends Component {
     return this.release.iconUploadId || this.release.modpackIcon || "";
   }
 
-  get autoSync() {
-    return this.release.autoSync || { enabled: false, url: "" };
-  }
-
-  get autoSyncDisabled() {
-    return !this.autoSync.enabled;
-  }
-
   get removedModsText() {
     return this.removedMods.join(", ");
   }
@@ -87,71 +78,6 @@ export default class VsmodModpackReleaseSettings extends Component {
   @action
   updateField(name, event) {
     this.release = { ...this.release, [name]: event.target.value };
-  }
-
-  @action
-  updateAutoSyncEnabled(event) {
-    this.release = {
-      ...this.release,
-      autoSync: {
-        ...(this.release.autoSync || {}),
-        enabled: event.target.checked,
-      },
-    };
-    if (event.target.checked && this.autoSync.url) {
-      this.loadAutoSyncPreview();
-    }
-  }
-
-  @action
-  updateAutoSyncUrl(event) {
-    this.release = {
-      ...this.release,
-      autoSync: {
-        ...(this.release.autoSync || {}),
-        url: event.target.value,
-      },
-    };
-    this.syncPreviewLoaded = false;
-  }
-
-  @action
-  loadAutoSyncPreview() {
-    const url = this.autoSync.url.trim();
-    if (!url || this.busy) {
-      return;
-    }
-    this.busy = true;
-    ajax("/moddb/modpacks/auto-sync/preview.json", {
-      type: "POST",
-      data: {
-        url,
-        versions: this.args.model.versions || [],
-      },
-    })
-      .then((result) => {
-        if (!this.isDestroying && this.autoSync.url.trim() === url) {
-          this.release = {
-            ...this.release,
-            mods: result.mods,
-            modpackVersion:
-              this.release.mods?.length > 0
-                ? this.release.modpackVersion || result.modpackVersion
-                : result.modpackVersion,
-          };
-          this.syncPreviewLoaded = true;
-        }
-      })
-      .catch((error) => {
-        if (!this.isDestroying) {
-          popupAjaxError(error);
-        }
-      })
-      .finally(() => {
-        if (!this.isDestroying) {
-          this.busy = false;
-        }
-      });
   }
 
   @action
@@ -336,10 +262,7 @@ export default class VsmodModpackReleaseSettings extends Component {
       this.error = i18n("vsmod.modpack.missing_resources");
       return;
     }
-    this.args.model.onSave({
-      ...this.release,
-      autoSync: this.autoSync,
-    });
+    this.args.model.onSave(this.release);
     this.args.closeModal();
   }
 
@@ -386,28 +309,6 @@ export default class VsmodModpackReleaseSettings extends Component {
                 value={{this.release.modpackSummary}}
                 {{on "input" (fn this.updateField "modpackSummary")}}
               />
-            </div>
-            <div class="vsmod-modpack-settings__auto-sync">
-              <label class="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={{this.autoSync.enabled}}
-                  {{on "change" this.updateAutoSyncEnabled}}
-                />
-                {{i18n "vsmod.modpack.auto_sync"}}
-              </label>
-              <label>
-                <span>{{i18n "vsmod.modpack.auto_sync_url"}}</span>
-                <input
-                  class="d-input"
-                  type="url"
-                  value={{this.autoSync.url}}
-                  placeholder="https://api.example.com/api"
-                  disabled={{this.autoSyncDisabled}}
-                  {{on "input" this.updateAutoSyncUrl}}
-                  {{on "change" this.loadAutoSyncPreview}}
-                />
-              </label>
             </div>
             <div
               class="file-uploader no-image vsmod-modpack-settings__manifest-uploader"
@@ -564,9 +465,6 @@ export default class VsmodModpackReleaseSettings extends Component {
         {{#if this.removedMods.length}}<p role="status">{{i18n
               "vsmod.modpack.removed_unknown_mods"
               mods=this.removedModsText
-            }}</p>{{/if}}
-        {{#if this.syncPreviewLoaded}}<p role="status">{{i18n
-              "vsmod.modpack.sync_preview_loaded"
             }}</p>{{/if}}
         {{#if this.error}}<p role="alert">{{this.error}}</p>{{/if}}
       </:body>

@@ -68,6 +68,7 @@ module ::DiscourseVsmod
                 title: content.title,
                 raw: content.raw,
                 category: category.id,
+                vsmod_catalog_import: true,
                 skip_jobs: true,
                 auto_track: false
               )

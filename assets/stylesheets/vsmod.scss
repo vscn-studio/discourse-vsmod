@@ -535,10 +535,6 @@
     margin: 0;
   }
 
-  input[type="checkbox"] {
-    width: auto;
-  }
-
   &__versions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -551,20 +547,6 @@
     > label {
       display: block;
       margin-bottom: 0.3em;
-    }
-  }
-
-  &__auto-sync {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5em;
-
-    > .checkbox-label {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 0.5em;
-      width: 100%;
     }
   }
 
