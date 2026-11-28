@@ -22,8 +22,16 @@ zh_CN:
         publish: 发布整合包
         release_settings: 版本设置
         new_release: 新版本
+        summary: 简介
+        mods_label: 模组
+        views_label: 浏览
+        replies_label: 回复
+        downloads_label: 下载
+        published_label: 发布于
+        updated_label: 更新于
         icon: 整合包图标
         upload_icon: 上传图标
+        upload_drop_hint: 点击上传或拖放文件
         reuse_icon: 复用已有图标
         no_icon: 无图标
         config_files: 模组配置文件

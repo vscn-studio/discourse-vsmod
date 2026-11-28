@@ -22,8 +22,16 @@ en:
         publish: Publish modpack
         release_settings: Version settings
         new_release: New version
+        summary: Summary
+        mods_label: Mods
+        views_label: Views
+        replies_label: Replies
+        downloads_label: Downloads
+        published_label: Published
+        updated_label: Updated
         icon: Modpack icon
         upload_icon: Upload icon
+        upload_drop_hint: Click to upload or drop files here
         reuse_icon: Reuse an icon
         no_icon: No icon
         config_files: Mod configuration files

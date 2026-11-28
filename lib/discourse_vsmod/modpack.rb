@@ -34,13 +34,7 @@ module ::DiscourseVsmod
         "updated_at" => topic.bumped_at&.iso8601,
         "views" => topic.views.to_i,
         "replies" => [topic.posts_count.to_i - 1, 0].max,
-        "downloads" => downloads(topic),
-        "summary" =>
-          Nokogiri::HTML5
-            .fragment(topic.first_post.cooked)
-            .text
-            .squish
-            .truncate(160)
+        "downloads" => downloads(topic)
       }
     end
 
@@ -164,12 +158,7 @@ module ::DiscourseVsmod
             "topic_url" => topic.relative_url,
             "name" => topic.title,
             "author" => topic.user&.username,
-            "summary" =>
-              Nokogiri::HTML5
-                .fragment(topic.first_post.cooked)
-                .text
-                .squish
-                .truncate(100),
+            "summary" => data["modpackSummary"].to_s.truncate(100),
             "tags" => topic.tags.map(&:name),
             "game_version" => data["gameVersion"],
             "version" => data["modpackVersion"],

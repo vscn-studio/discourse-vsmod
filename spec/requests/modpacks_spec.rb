@@ -11,6 +11,7 @@ RSpec.describe "Modpack publishing" do
       "modpackName" => "Example modpack",
       "gameVersion" => "1.22.7",
       "modpackVersion" => "1.0.0",
+      "modpackSummary" => "A concise modpack summary.",
       "modpackAuthors" => ["Example author"],
       "mods" => [{ "modId" => "example", "version" => "1.2.3" }],
       "modpackDescription" => "An example collection of compatible mods."
@@ -52,7 +53,7 @@ RSpec.describe "Modpack publishing" do
       manifest.slice("mods", "gameVersion", "modpackVersion", "modpackName").merge(
         "modpackAuthors" => [user.username],
         "modpackTags" => [],
-        "modpackSummary" => manifest["modpackDescription"]
+        "modpackSummary" => manifest["modpackSummary"]
       )
     )
     expect(response.headers["Content-Disposition"]).to include(

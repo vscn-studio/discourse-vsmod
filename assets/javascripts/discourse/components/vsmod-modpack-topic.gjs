@@ -6,7 +6,7 @@ import PostCookedHtml from "discourse/components/post/cooked-html";
 import getURL, { getAbsoluteURL } from "discourse/lib/get-url";
 import { eq } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
-import { localizeDate } from "../lib/vsmod-localization";
+import { relativeDate } from "../lib/vsmod-localization";
 import VsmodModpackContents from "./vsmod-modpack-contents";
 
 export default class VsmodModpackTopic extends Component {
@@ -51,13 +51,13 @@ export default class VsmodModpackTopic extends Component {
   }
 
   get createdAt() {
-    return localizeDate(
+    return relativeDate(
       this.args.outletArgs.post.vsmod_modpack_stats?.created_at
     );
   }
 
   get updatedAt() {
-    return localizeDate(
+    return relativeDate(
       this.args.outletArgs.post.vsmod_modpack_stats?.updated_at
     );
   }
@@ -68,7 +68,6 @@ export default class VsmodModpackTopic extends Component {
         downloads: {},
         views: 0,
         replies: 0,
-        summary: "",
       }
     );
   }
@@ -100,29 +99,28 @@ export default class VsmodModpackTopic extends Component {
             <div class="vsmod-topic__field"><dt>{{i18n
                   "vsmod.modpack.gameVersion"
                 }}</dt><dd>{{this.latest.gameVersion}}</dd></div>
+            <div class="vsmod-topic__field"><dt>{{i18n
+                  "vsmod.modpack.mods_label"
+                }}</dt><dd>{{this.latest.mods.length}}</dd></div>
+            <div class="vsmod-topic__field"><dt>{{i18n
+                  "vsmod.modpack.views_label"
+                }}</dt><dd>{{this.stats.views}}</dd></div>
+            <div class="vsmod-topic__field"><dt>{{i18n
+                  "vsmod.modpack.replies_label"
+                }}</dt><dd>{{this.stats.replies}}</dd></div>
+            <div class="vsmod-topic__field"><dt>{{i18n
+                  "vsmod.modpack.downloads_label"
+                }}</dt><dd>{{this.latest.downloadCount}}</dd></div>
+            {{#if this.createdAt}}<div class="vsmod-topic__field"><dt>{{i18n
+                    "vsmod.modpack.published_label"
+                  }}</dt><dd>{{this.createdAt}}</dd></div>{{/if}}
+            {{#if this.updatedAt}}<div class="vsmod-topic__field"><dt>{{i18n
+                    "vsmod.modpack.updated_label"
+                  }}</dt><dd>{{this.updatedAt}}</dd></div>{{/if}}
           </dl>
-          <div class="vsmod-topic__stats"><span>{{i18n
-                "vsmod.modpack.mods_count"
-                count=this.latest.mods.length
-              }}</span><span>{{i18n
-                "vsmod.modpack.views"
-                count=this.stats.views
-              }}</span><span>{{i18n
-                "vsmod.local_replies_count"
-                count=this.stats.replies
-              }}</span><span>{{i18n
-                "vsmod.modpack.downloads"
-                count=this.latest.downloadCount
-              }}</span><span>{{i18n
-                "vsmod.created_at"
-                date=this.createdAt
-              }}</span><span>{{i18n
-                "vsmod.updated_at"
-                date=this.updatedAt
-              }}</span></div>
-          {{#if this.stats.summary}}<p
+          {{#if this.latest.modpackSummary}}<p
               class="vsmod-modpack-topic__summary"
-            >{{this.stats.summary}}</p>{{/if}}
+            >{{this.latest.modpackSummary}}</p>{{/if}}
           <div class="vsmod-release__actions">
             <a
               class="btn btn-primary raw-link"

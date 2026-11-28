@@ -3,7 +3,7 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
-import { localizeDate, localizeMetadata } from "../lib/vsmod-localization";
+import { localizeMetadata, relativeDate } from "../lib/vsmod-localization";
 
 export default class VsmodCard extends Component {
   get tags() {
@@ -22,7 +22,7 @@ export default class VsmodCard extends Component {
   }
 
   get updatedAt() {
-    return localizeDate(this.args.item.updated_at);
+    return relativeDate(this.args.item.updated_at);
   }
 
   <template>

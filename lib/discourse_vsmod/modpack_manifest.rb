@@ -33,11 +33,15 @@ module ::DiscourseVsmod
             raise Invalid unless release.is_a?(Hash)
             version = text(release["modpackVersion"], 80, required: true)
             raise Invalid unless versions.add?(version)
-            {
+            normalized = {
               "gameVersion" => text(release["gameVersion"], 80, required: true),
               "modpackVersion" => version,
               "mods" => mods(release)
             }.merge(resources(release))
+            if release.key?("modpackSummary")
+              normalized["modpackSummary"] = text(release["modpackSummary"], 1000)
+            end
+            normalized
           end
       }
     end
@@ -49,6 +53,9 @@ module ::DiscourseVsmod
       )
       %w[gameVersion modpackVersion].each do |key|
         result[key] = text(input[key], 80, required: true) unless input[key].nil?
+      end
+      if input.key?("modpackSummary")
+        result["modpackSummary"] = text(input["modpackSummary"], 1000)
       end
       result
     end
