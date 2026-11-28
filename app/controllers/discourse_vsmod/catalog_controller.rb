@@ -55,7 +55,7 @@ module ::DiscourseVsmod
           1.minute
         ).performed!
       end
-      result = SemanticCatalog.search(params[:q])
+      result = SemanticCatalog.search(params[:q], category: params[:category])
       result[:items], result[:translation_pending] =
         cards(result[:items], exclude_unavailable: true)
       render json: result

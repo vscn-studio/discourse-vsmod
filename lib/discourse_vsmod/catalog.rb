@@ -29,7 +29,12 @@ module ::DiscourseVsmod
             end
             .uniq { |row| row["assetid"].to_i }
         end
-      rows = result["data"]
+      tweak_ids = CatalogCategory.server_tweak_ids
+      server_tweaks = params[:category] == "server_tweaks"
+      rows =
+        result["data"].select do |row|
+          tweak_ids.include?(row["assetid"].to_i) == server_tweaks
+        end
       page = [params[:page].to_i, 1].max
       {
         items: rows.slice((page - 1) * PAGE_SIZE, PAGE_SIZE) || [],
@@ -42,6 +47,11 @@ module ::DiscourseVsmod
     end
 
     def find_asset(asset_id)
+      all_projects.find { |row| row["assetid"].to_i == asset_id } ||
+        raise(Discourse::NotFound)
+    end
+
+    def all_projects
       result =
         Cache.fetch(
           "all-projects",
@@ -54,8 +64,7 @@ module ::DiscourseVsmod
               row["modid"].to_i.positive?
           end
         end
-      result["data"].find { |row| row["assetid"].to_i == asset_id } ||
-        raise(Discourse::NotFound)
+      result["data"]
     end
 
     def filters

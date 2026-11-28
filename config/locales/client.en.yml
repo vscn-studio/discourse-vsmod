@@ -11,6 +11,9 @@ en:
       logo_placeholder: VS
       intro: Browse official Vintage Story mods and discuss them in local topics.
       search: Search mods
+      catalog_category: Project category
+      category_mods: Mods
+      category_server_tweaks: Server tweaks
       search_mode: Search mode
       keyword_search: Keyword
       semantic_search: AI semantic search

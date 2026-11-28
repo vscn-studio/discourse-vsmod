@@ -7,6 +7,7 @@ export default class ModdbController extends Controller {
   @service router;
 
   @tracked q = "";
+  @tracked category = "mods";
   @tracked search_mode = "keyword";
   @tracked game_version = "";
   @tracked tags = "";
@@ -17,6 +18,7 @@ export default class ModdbController extends Controller {
   @tracked open = "";
   queryParams = [
     "q",
+    "category",
     "search_mode",
     "game_version",
     "tags",
@@ -31,6 +33,7 @@ export default class ModdbController extends Controller {
   get filterData() {
     return {
       q: this.q,
+      category: this.category,
       search_mode: this.search_mode,
       game_version: this.game_version,
       tags: this.tags,

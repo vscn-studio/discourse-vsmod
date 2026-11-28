@@ -10,6 +10,7 @@ zh_CN:
     vsmod_sync_interval_minutes: 已导入模组首帖的同步间隔（分钟），由每五分钟运行的任务调度。
     vsmod_daily_email_enabled: 允许用户在邮件偏好中订阅新发布模组日报，需要配置 Discourse AI 翻译。
     vsmod_daily_email_timezone: 日报日期和发送时间使用的时区，例如 UTC 或 Asia/Shanghai。
+    vsmod_daily_email_include_server_tweaks: 日报及测试邮件包含官方“服务器调整”分类的项目，默认关闭。
     vsmod_daily_email_hour: 在所选时区每天几点发送前一个自然日的新发布模组，取值 0–23。
     vsmod_email_activity_mode: 日报和模组更新邮件的访问规则。always 始终发送，away 离站一段时间后发送，active 仅向近期访问过的用户发送。
     vsmod_email_activity_hours: away 和 active 规则中判断近期访问的小时数。
@@ -27,6 +28,7 @@ zh_CN:
       vsmod_sync_interval_minutes: 话题同步间隔
       vsmod_daily_email_enabled: 启用模组日报
       vsmod_daily_email_timezone: 日报时区
+      vsmod_daily_email_include_server_tweaks: 日报包含服务器调整
       vsmod_daily_email_hour: 日报发送时间
       vsmod_email_activity_mode: 邮件访问规则
       vsmod_email_activity_hours: 近期访问判定时间

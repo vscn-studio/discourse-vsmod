@@ -56,7 +56,7 @@ module ::DiscourseVsmod
       end
     end
 
-    def self.search(query)
+    def self.search(query, category: "mods")
       raise Discourse::InvalidAccess unless enabled?
       query = query.to_s.strip[0, 200]
       if query.size < SiteSetting.min_search_term_length
@@ -81,12 +81,12 @@ module ::DiscourseVsmod
         CatalogEntry.sanitize_sql_array(
           ["(embedding::vector #{operator} ?::vector)", embedding.to_json]
         )
+      catalog = CatalogCategory.filter(CatalogEntry.available, category)
       entries =
-        CatalogEntry
-          .available
-          .where(embedding_key: key)
-          .where("embedding_digest = content_digest")
-      total = CatalogEntry.available.count
+        catalog.where(embedding_key: key).where(
+          "embedding_digest = content_digest"
+        )
+      total = catalog.count
       indexed = entries.count
       items =
         entries.order(Arel.sql(distance), :asset_id).limit(100).pluck(:payload)
@@ -94,7 +94,7 @@ module ::DiscourseVsmod
         items: items,
         indexed: indexed,
         catalog_total: total,
-        indexing: total.zero? || indexed < total
+        indexing: indexed < total || CatalogEntry.available.empty?
       }
     end
   end

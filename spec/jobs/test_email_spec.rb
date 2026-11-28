@@ -81,4 +81,35 @@ RSpec.describe Jobs::VsmodTestEmail do
       stage: "delivery"
     )
   end
+
+  it "excludes server tweaks from the test email's recent-project fallback" do
+    DiscourseVsmod::CatalogEntry.create!(
+      asset_id: 42,
+      api_mod_id: 12,
+      content_digest: "tweak",
+      payload: row
+    )
+    SiteSetting.vsmod_daily_email_include_server_tweaks = false
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set[42])
+    allow(DiscourseVsmod::DailyDigest).to receive(:visible_rows).with(
+      [],
+      anything
+    ).and_return([])
+    allow(DiscourseVsmod::DailyDigest).to receive(:visible_rows).with(
+      a_kind_of(ActiveRecord::Relation),
+      anything
+    ) do |entries, _guardian|
+      expect(entries.pluck(:asset_id)).to eq([41])
+      [row]
+    end
+    log = EmailLog.new
+    allow(log).to receive(:persisted?).and_return(true)
+    allow(sender).to receive(:send).and_return(log)
+
+    described_class.new.execute(args)
+
+    expect(Discourse.cache.read(status_key)).to eq("sent")
+  end
 end

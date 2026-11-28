@@ -7,6 +7,33 @@ RSpec.describe DiscourseVsmod::Catalog, vsmod_unit: true do
 
   let(:api) { instance_double(DiscourseVsmod::Api) }
 
+  before do
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set.new)
+  end
+
+  it "filters the category before counting and paginating, independently of side" do
+    rows =
+      (1..30).map do |id|
+        { "assetid" => id, "modid" => id + 100, "side" => "server" }
+      end
+    allow(api).to receive(:get).and_return("mods" => rows)
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set[1, 2, 3])
+
+    mods = catalog.list
+    expect(mods[:total]).to eq(27)
+    expect(mods[:items].pluck("assetid")).to eq((4..27).to_a)
+    expect(catalog.list(page: 2)[:items].pluck("assetid")).to eq([28, 29, 30])
+    tweaks = catalog.list(category: "server_tweaks")
+    expect(tweaks[:total]).to eq(3)
+    expect(tweaks[:items].pluck("assetid")).to eq([1, 2, 3])
+    expect(catalog.list(category: "invalid")[:total]).to eq(27)
+    expect(api).to have_received(:get).once
+  end
+
   it "paginates pages without merging equal or missing package identifiers" do
     rows =
       (1..30).map do |id|

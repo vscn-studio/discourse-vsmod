@@ -14,6 +14,9 @@ RSpec.describe "Vintage Story mod library" do
     SiteSetting.vsmod_category_id = category.id
     SiteSetting.vsmod_bot_username = "system"
     Discourse.cache.clear
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set.new)
     stub_request(
       :get,
       %r{https://mods\.vintagestory\.at/api/mods(?:\?|\z)}
@@ -58,7 +61,8 @@ RSpec.describe "Vintage Story mod library" do
   it "returns unimported semantic matches and filters hidden topic mappings" do
     unimported = detail.merge("assetid" => 12_035, "modid" => 891)
     allow(DiscourseVsmod::SemanticCatalog).to receive(:search).with(
-      "farming tools"
+      "farming tools",
+      category: nil
     ).and_return({ items: [unimported, detail] })
     sign_in(user)
     post "/moddb/projects/12034/topic.json"
@@ -80,6 +84,26 @@ RSpec.describe "Vintage Story mod library" do
     )
     get "/moddb/search-results.json", params: { q: "farming tools" }
     expect(response.status).to eq(403)
+  end
+
+  it "passes the selected category to semantic search" do
+    allow(DiscourseVsmod::SemanticCatalog).to receive(:search).with(
+      "server tools",
+      category: "server_tweaks"
+    ).and_return({ items: [detail] })
+
+    get "/moddb/search-results.json",
+        params: {
+          q: "server tools",
+          category: "server_tweaks"
+        }
+
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["items"].pluck("assetid")).to eq([12_034])
+    expect(DiscourseVsmod::SemanticCatalog).to have_received(:search).with(
+      "server tools",
+      category: "server_tweaks"
+    )
   end
 
   it "does not expose semantic results from a restricted category" do

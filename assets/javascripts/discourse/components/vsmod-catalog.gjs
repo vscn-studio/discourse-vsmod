@@ -5,6 +5,7 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
+import DSegmentedControl from "discourse/components/d-segmented-control";
 import Form from "discourse/form-kit/components/fk/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -30,6 +31,24 @@ export default class VsmodCatalog extends Component {
   @tracked searchingAuthors = false;
 
   authorRequest = 0;
+
+  get categoryOptions() {
+    return [
+      { value: "mods", label: i18n("vsmod.category_mods") },
+      { value: "server_tweaks", label: i18n("vsmod.category_server_tweaks") },
+    ];
+  }
+
+  get selectedCategory() {
+    return this.args.filterData.category === "server_tweaks"
+      ? "server_tweaks"
+      : "mods";
+  }
+
+  @action
+  changeCategory(category) {
+    return this.args.applyFilters({ ...this.args.filterData, category });
+  }
 
   get selectedTagIds() {
     return (
@@ -188,6 +207,7 @@ export default class VsmodCatalog extends Component {
   applyFilters(data) {
     return this.args.applyFilters({
       ...data,
+      category: this.selectedCategory,
       tags: this.selectedTags?.join(",") ?? this.args.filterData.tags,
       author_id: this.selectedAuthor?.userid ?? this.args.filterData.author_id,
       author_name: this.authorName,
@@ -204,6 +224,7 @@ export default class VsmodCatalog extends Component {
     this.selectedAuthor = null;
     return this.args.applyFilters({
       q: "",
+      category: this.selectedCategory,
       search_mode: "keyword",
       game_version: "",
       tags: "",
@@ -386,6 +407,18 @@ export default class VsmodCatalog extends Component {
           />
         </div>
       {{/if}}
+      <div class="vsmod-catalog__results-header">
+        <DSegmentedControl
+          @name="vsmod-category"
+          @label="vsmod.catalog_category"
+          @items={{this.categoryOptions}}
+          @value={{this.selectedCategory}}
+          @onSelect={{this.changeCategory}}
+        />
+        {{#unless @model.error}}
+          <p role="status">{{this.resultText}}</p>
+        {{/unless}}
+      </div>
       {{#if @model.error}}
         <div class="vsmod-catalog__notice" role="alert">
           <p>{{if
@@ -410,7 +443,6 @@ export default class VsmodCatalog extends Component {
               total=@model.catalog_total
             }}</p>
         {{/if}}
-        <p role="status">{{this.resultText}}</p>
         <div class="vsmod-catalog__grid" aria-busy={{this.opening}}>
           {{#each @model.items key="assetid" as |item|}}<VsmodCard
               @item={{item}}

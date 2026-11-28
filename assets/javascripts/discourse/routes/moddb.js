@@ -7,6 +7,7 @@ import { i18n } from "discourse-i18n";
 export default class ModdbRoute extends DiscourseRoute {
   queryParams = {
     q: { refreshModel: true },
+    category: { refreshModel: true },
     search_mode: { refreshModel: true },
     game_version: { refreshModel: true },
     tags: { refreshModel: true },
@@ -33,7 +34,7 @@ export default class ModdbRoute extends DiscourseRoute {
         let result = { items: [] };
         if (params.q?.trim()) {
           result = await ajax("/moddb/search-results.json", {
-            data: { q: params.q.trim() },
+            data: { q: params.q.trim(), category: params.category },
           });
         }
         return {

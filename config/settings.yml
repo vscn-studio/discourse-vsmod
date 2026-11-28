@@ -30,6 +30,8 @@ vsmod:
   vsmod_daily_email_timezone:
     default: UTC
     validator: VsmodTimezoneValidator
+  vsmod_daily_email_include_server_tweaks:
+    default: false
   vsmod_daily_email_hour:
     default: 8
     min: 0

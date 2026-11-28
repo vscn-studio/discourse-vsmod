@@ -21,7 +21,10 @@ acceptance("Vintage Story mod library", function (needs) {
         items: [
           {
             assetid: 12034,
-            name: "AI matched mod",
+            name:
+              request.queryParams.category === "server_tweaks"
+                ? "AI matched server tweak"
+                : "AI matched mod",
             author: "Author",
             tags: [],
             downloads: 5,
@@ -38,7 +41,10 @@ acceptance("Vintage Story mod library", function (needs) {
             assetid: 12034,
             modid: 890,
             modidstrs: [],
-            name: "A project without a package ID",
+            name:
+              request.queryParams.category === "server_tweaks"
+                ? "A server tweak"
+                : "A project without a package ID",
             author: "Author",
             summary: "Description",
             downloads: 5,
@@ -46,7 +52,7 @@ acceptance("Vintage Story mod library", function (needs) {
             tags: [],
           },
         ],
-        total: 30,
+        total: request.queryParams.category === "server_tweaks" ? 1 : 30,
         page: Number(request.queryParams.page || 1),
         per_page: 24,
       })
@@ -66,6 +72,40 @@ acceptance("Vintage Story mod library", function (needs) {
     assert.dom(".vsmod-catalog__notice button").exists();
     assert.dom(".vsmod-card").exists();
     assert.true(currentURL().includes("open=12034"));
+  });
+
+  test("switches category before the result count and resets pagination", async function (assert) {
+    await visit("/moddb?page=2&q=tools");
+    assert
+      .dom('.vsmod-catalog__results-header input[value="mods"]')
+      .isChecked();
+
+    await click('.vsmod-catalog__results-header input[value="server_tweaks"]');
+
+    assert.true(currentURL().includes("category=server_tweaks"));
+    assert.true(currentURL().includes("q=tools"));
+    assert.false(currentURL().includes("page=2"));
+    assert.dom(".vsmod-card__title").hasText("A server tweak");
+    assert
+      .dom('.vsmod-catalog__results-header [role="status"]')
+      .hasText("1 project");
+    assert.dom(".vsmod-catalog__pagination button").doesNotExist();
+
+    await click('.vsmod-catalog__results-header input[value="mods"]');
+
+    assert.dom(".vsmod-card__title").hasText("A project without a package ID");
+    assert
+      .dom('.vsmod-catalog__results-header [role="status"]')
+      .hasText("30 projects");
+  });
+
+  test("scopes semantic search to the selected category", async function (assert) {
+    await visit("/moddb?search_mode=semantic&q=help%20with%20farming");
+    await click('.vsmod-catalog__results-header input[value="server_tweaks"]');
+
+    assert.dom(".vsmod-card__title").hasText("AI matched server tweak");
+    assert.true(currentURL().includes("search_mode=semantic"));
+    assert.true(currentURL().includes("category=server_tweaks"));
   });
 
   test("displays a semantic match without a local topic", async function (assert) {

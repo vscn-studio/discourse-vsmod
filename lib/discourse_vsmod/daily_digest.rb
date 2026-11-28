@@ -16,10 +16,16 @@ module ::DiscourseVsmod
     def self.entries_for(date)
       start = zone.local(date.year, date.month, date.day)
       finish = start.advance(days: 1)
-      CatalogEntry
-        .available
-        .where(published_at: start...finish)
-        .order(:published_at, :asset_id)
+      eligible_entries.where(published_at: start...finish).order(
+        :published_at,
+        :asset_id
+      )
+    end
+
+    def self.eligible_entries
+      entries = CatalogEntry.available
+      return entries if SiteSetting.vsmod_daily_email_include_server_tweaks
+      CatalogCategory.filter(entries, "mods")
     end
 
     def self.schedule

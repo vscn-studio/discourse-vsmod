@@ -56,4 +56,68 @@ RSpec.describe DiscourseVsmod::Api, vsmod_unit: true do
     api.get("mods", "tagids[]" => [1, 2])
     expect(request).to have_been_requested
   end
+
+  it "reads server tweaks across cursor pages with page IDs and decoded aliases" do
+    list_url = "https://mods.vintagestory.at/list/mod"
+    stub_request(:get, list_url).with(
+      query: {
+        "paging" => "1",
+        "c" => "s"
+      }
+    ).to_return(
+      body: '<div class="mod"><a href="/show/mod/12034">Project</a></div>',
+      headers: {
+        "X-Fetch-Cursor" => "&cursor[]=2026-11-28&cursor[]=42&cursor[]=0"
+      }
+    )
+    second_page =
+      stub_request(:get, list_url).with(
+        query: {
+          "paging" => "1",
+          "c" => "s",
+          "cursor" => %w[2026-11-28 42 0]
+        }
+      ).to_return(
+        body: '<div class="mod"><a href="/%E6%B5%8B%E8%AF%95">Alias</a></div>'
+      )
+
+    expect(api.server_tweak_paths).to eq(%w[/show/mod/12034 /测试])
+    expect(second_page).to have_been_requested.once
+  end
+
+  it "accepts an empty server tweak list" do
+    stub_request(:get, "https://mods.vintagestory.at/list/mod").with(
+      query: {
+        "paging" => "1",
+        "c" => "s"
+      }
+    ).to_return(body: "")
+
+    expect(api.server_tweak_paths).to eq([])
+  end
+
+  it "rejects a server tweak error page" do
+    stub_request(:get, "https://mods.vintagestory.at/list/mod").with(
+      query: {
+        "paging" => "1",
+        "c" => "s"
+      }
+    ).to_return(body: "<html>Temporarily unavailable</html>")
+
+    expect { api.server_tweak_paths }.to raise_error(described_class::Error)
+  end
+
+  it "rejects repeated pagination cursors" do
+    stub_request(:get, %r{https://mods\.vintagestory\.at/list/mod\?}).to_return(
+      body: '<div class="mod"><a href="/example">Project</a></div>',
+      headers: {
+        "X-Fetch-Cursor" => "&cursor[]=2026-11-28&cursor[]=42&cursor[]=0"
+      }
+    )
+
+    expect { api.server_tweak_paths }.to raise_error(
+      described_class::Error,
+      /Repeated/
+    )
+  end
 end

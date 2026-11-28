@@ -23,8 +23,8 @@ module ::Jobs
       rows = digest.visible_rows(digest.entries_for(day), guardian)
       if rows.empty?
         recent =
-          ::DiscourseVsmod::CatalogEntry
-            .available
+          digest
+            .eligible_entries
             .order(Arel.sql("published_at DESC NULLS LAST, id"))
             .limit(50)
         rows = digest.visible_rows(recent, guardian).first(5)

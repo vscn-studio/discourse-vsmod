@@ -64,7 +64,7 @@ if ENV["VSMOD_STANDALONE"] == "1"
 
   reference = ENV.fetch("DISCOURSE_REFERENCE")
   require File.join(reference, "lib/html_to_markdown")
-  %w[api cache catalog content].each do |name|
+  %w[api cache catalog catalog_category content].each do |name|
     require_relative "../lib/discourse_vsmod/#{name}"
   end
   I18n.load_path +=

@@ -10,6 +10,7 @@ en:
     vsmod_sync_interval_minutes: Sync interval for imported projects, in minutes; scheduled every five minutes.
     vsmod_daily_email_enabled: Allow users to subscribe to the new-mod daily digest in their email preferences. Requires Discourse AI translation.
     vsmod_daily_email_timezone: Time zone for calendar days and digest delivery, e.g. UTC or Asia/Shanghai.
+    vsmod_daily_email_include_server_tweaks: Include projects from the official Server tweaks category in daily digests and test emails. Disabled by default.
     vsmod_daily_email_hour: Hour (0–23) to send the previous calendar day's new mods, in the configured time zone.
     vsmod_email_activity_mode: "Daily and mod-update email activity rule. always sends regardless of recent visits, away sends after inactivity, active sends only to recent visitors."
     vsmod_email_activity_hours: Hours defining recent visits for the away and active email rules.
@@ -27,6 +28,7 @@ en:
       vsmod_sync_interval_minutes: Topic sync interval
       vsmod_daily_email_enabled: Enable daily digest
       vsmod_daily_email_timezone: Digest time zone
+      vsmod_daily_email_include_server_tweaks: Include server tweaks in daily digests
       vsmod_daily_email_hour: Digest delivery hour
       vsmod_email_activity_mode: Email activity rule
       vsmod_email_activity_hours: Recent visit threshold

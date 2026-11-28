@@ -9,6 +9,7 @@
 ## 功能
 
 - 按关键词、游戏版本、多个标签和作者筛选，支持最近更新、热门和下载量排序。
+- 列表支持切换“模组”和“服务器调整”，关键词与 AI 搜索均按所选分类检索。
 - 话题展示介绍、截图、作者、标签、兼容版本、更新日志和文件下载。
 - 提供下载加速和一键安装，各文件使用对应的模组 ID 与版本。
 - 使用 Discourse 原生回复、权限和管理功能，官方评论数显示在卡片中。
@@ -22,7 +23,7 @@
 
 - Discourse `2026.5.0` 或更新版本，开发参考版本为 `2026.5.0-latest`。
 - 标准 Discourse 数据库、Redis 和 Sidekiq 环境，Sidekiq 负责自动同步。
-- 服务端可访问 `https://mods.vintagestory.at/api`，接口无需密钥。
+- 服务端可访问 `https://mods.vintagestory.at/api` 和官方模组列表，接口无需密钥。
 - 浏览器可访问官方图片 CDN，以及官方文件地址或配置的下载加速服务。
 - 使用 AI 功能时安装并配置 Discourse AI。
 
@@ -67,27 +68,30 @@ RAILS_ENV=development bundle exec rake db:migrate
 2. 将 `vsmod_bot_username` 设为已有机器人账号，默认使用 `system`。账号需要在目标分类建帖并持续编辑首帖的权限。
 3. 开启 `vsmod_enabled`，访问 `/moddb` 或侧边栏的“复古物语模组库”。
 
-| 设置                            | 默认值   | 用途                                       |
-| ------------------------------- | -------- | ------------------------------------------ |
-| `vsmod_enabled`                 | `false`  | 启用页面、接口和同步                       |
-| `vsmod_category_id`             | 空       | 新建模组话题所属分类                       |
-| `vsmod_bot_username`            | `system` | 创建、同步首帖的已有账号                   |
-| `vsmod_download_cdn_host`       | 空       | 下载加速域名或 HTTP(S) 源地址              |
-| `vsmod_download_notice_html`    | 空       | CDN 下载确认弹窗的 HTML 提示               |
-| `vsmod_download_support_url`    | 空       | 下载确认弹窗中的赞助链接                   |
-| `vsmod_catalog_cache_minutes`   | `10`     | 列表缓存分钟数，范围 1–120                 |
-| `vsmod_sync_interval_minutes`   | `60`     | 项目同步间隔分钟数，范围 15–1440           |
-| `vsmod_daily_email_enabled`     | `false`  | 启用用户订阅的日报                         |
-| `vsmod_daily_email_timezone`    | `UTC`    | 日报统计和发送时区                         |
-| `vsmod_daily_email_hour`        | `8`      | 日报发送小时，统计前一天新建项目           |
-| `vsmod_email_activity_mode`     | `always` | 始终、离站后或近期活跃时发送               |
-| `vsmod_email_activity_hours`    | `24`     | 离站或近期活跃的小时阈值                   |
-| `vsmod_email_max_inactive_days` | `-1`     | 最大不活跃天数，-1 继承 Discourse 摘要设置 |
-| `vsmod_embedding_batch_size`    | `20`     | 每次语义索引任务处理的项目数               |
+| 设置                                      | 默认值   | 用途                                       |
+| ----------------------------------------- | -------- | ------------------------------------------ |
+| `vsmod_enabled`                           | `false`  | 启用页面、接口和同步                       |
+| `vsmod_category_id`                       | 空       | 新建模组话题所属分类                       |
+| `vsmod_bot_username`                      | `system` | 创建、同步首帖的已有账号                   |
+| `vsmod_download_cdn_host`                 | 空       | 下载加速域名或 HTTP(S) 源地址              |
+| `vsmod_download_notice_html`              | 空       | CDN 下载确认弹窗的 HTML 提示               |
+| `vsmod_download_support_url`              | 空       | 下载确认弹窗中的赞助链接                   |
+| `vsmod_catalog_cache_minutes`             | `10`     | 列表缓存分钟数，范围 1–120                 |
+| `vsmod_sync_interval_minutes`             | `60`     | 项目同步间隔分钟数，范围 15–1440           |
+| `vsmod_daily_email_enabled`               | `false`  | 启用用户订阅的日报                         |
+| `vsmod_daily_email_timezone`              | `UTC`    | 日报统计和发送时区                         |
+| `vsmod_daily_email_include_server_tweaks` | `false`  | 日报及测试邮件包含服务器调整               |
+| `vsmod_daily_email_hour`                  | `8`      | 日报发送小时，统计前一天新建项目           |
+| `vsmod_email_activity_mode`               | `always` | 始终、离站后或近期活跃时发送               |
+| `vsmod_email_activity_hours`              | `24`     | 离站或近期活跃的小时阈值                   |
+| `vsmod_email_max_inactive_days`           | `-1`     | 最大不活跃天数，-1 继承 Discourse 摘要设置 |
+| `vsmod_embedding_batch_size`              | `20`     | 每次语义索引任务处理的项目数               |
 
 ### 日报与模组更新
 
 用户可在邮件偏好中订阅日报。日报以官方项目创建时间作为发布时间，按配置时区统计前一天的新项目。管理员可在插件详情页填写测试邮箱并发送测试邮件。模组话题底部可选择不收藏、静默收藏、收藏并接收站内通知，或同时接收邮件。
+
+日报及测试邮件默认排除“服务器调整”。开启 `vsmod_daily_email_include_server_tweaks` 可将其加入日报。
 
 日报和更新邮件使用 Discourse 摘要邮件样式，按用户语言通过 Discourse AI 翻译名称、简介和标签。需要启用 AI 翻译并配置短文本翻译代理和额度。翻译失败会重试，待发送任务最多保留三天。邮件遵循站点邮件限制、用户偏好和访问权限。
 
@@ -136,6 +140,8 @@ AI 翻译阶段失败时，在 Discourse AI 设置中检查 `discourse_ai_enable
 ## 使用与同步
 
 列表默认按最近更新排序，每页 24 个项目，筛选条件和页码保存在 URL 中。多个标签按交集匹配。插件缓存官方完整匹配列表后分页，接口异常时可使用 24 小时内的缓存。
+
+结果数量左侧可切换“模组”和“服务器调整”，默认显示“模组”。旧版官方 API 将两类都标为 `mod`，插件补充读取官方服务器调整列表，按页面编号和页面别名匹配分类，并与目录共用缓存时长。
 
 访客可浏览列表和有权查看的既有话题。首次创建话题需要登录，并具有目标分类的查看、回复权限。创建操作使用 POST，沿用 Discourse 的 CSRF、只读模式、权限检查和用户限流。
 

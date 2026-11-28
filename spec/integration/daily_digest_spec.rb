@@ -27,7 +27,56 @@ RSpec.describe DiscourseVsmod::DailyDigest do
     SiteSetting.vsmod_category_id = category.id
     SiteSetting.vsmod_daily_email_enabled = true
     SiteSetting.vsmod_daily_email_hour = 0
+    SiteSetting.vsmod_daily_email_include_server_tweaks = false
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set.new)
     allow(DiscourseVsmod::EmailPolicy).to receive(:allowed?).and_return(true)
+  end
+
+  it "excludes server tweaks by default and includes them when configured" do
+    entry
+    tweak = entry.dup
+    tweak.update!(asset_id: 42, api_mod_id: 12)
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set[42])
+
+    expect(described_class.entries_for(day).pluck(:asset_id)).to eq([41])
+    SiteSetting.vsmod_daily_email_include_server_tweaks = true
+    expect(described_class.entries_for(day).pluck(:asset_id)).to eq([41, 42])
+  end
+
+  it "skips a digest when the day only contains server tweaks" do
+    entry
+    user.user_option.update!(vsmod_daily_email: true)
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set[41])
+
+    expect { described_class.schedule }.not_to change(
+      DiscourseVsmod::Delivery,
+      :count
+    )
+  end
+
+  it "rechecks the category setting before delivering an already queued digest" do
+    entry
+    user.user_option.update!(vsmod_daily_email: true)
+    SiteSetting.vsmod_daily_email_include_server_tweaks = true
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set[41])
+    described_class.schedule
+    delivery = DiscourseVsmod::Delivery.find_by!(user_id: user.id)
+    SiteSetting.vsmod_daily_email_include_server_tweaks = false
+    allow(Email::Sender).to receive(:new)
+
+    DiscourseVsmod::DeliveryService.deliver(delivery.id)
+
+    expect(delivery.reload.completed_at).to be_present
+    expect(delivery.email_sent_at).to be_nil
+    expect(Email::Sender).not_to have_received(:new)
   end
 
   it "queues one digest per opted-in user and day including projects without topics" do
