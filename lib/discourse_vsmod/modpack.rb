@@ -106,6 +106,14 @@ module ::DiscourseVsmod
           {
             "assetid" => topic.id,
             "modpack" => true,
+            "logo" =>
+              (
+                if data["iconUploadId"]
+                  ModpackResources.url(topic, data["iconUploadId"])
+                else
+                  data["modpackIcon"]
+                end
+              ),
             "topic_url" => topic.relative_url,
             "name" => topic.title,
             "author" => topic.user&.username,

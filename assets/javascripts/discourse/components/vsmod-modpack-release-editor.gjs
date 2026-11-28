@@ -1,90 +1,66 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
+import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
-import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import ComboBox from "discourse/select-kit/components/combo-box";
+import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
 import { i18n } from "discourse-i18n";
-import VsmodModChooser from "./vsmod-mod-chooser";
+import VsmodModpackAddMod from "./modal/vsmod-modpack-add-mod";
+import VsmodModpackReleaseSettings from "./modal/vsmod-modpack-release-settings";
 
 export default class VsmodModpackReleaseEditor extends Component {
-  @tracked selectedMod = null;
-  @tracked selectedVersion = null;
-  @tracked versions = [];
-  @tracked loading = false;
-  @tracked importing = false;
-  @tracked importName;
-  @tracked error;
-  versionRequest = 0;
+  @service modal;
 
-  get selectedMods() {
-    return this.selectedMod ? [this.selectedMod] : [];
-  }
+  @tracked expanded = false;
+  contentsId = `vsmod-modpack-editor-${dUniqueId()}`;
 
-  get versionOptions() {
-    return this.versions.map((release) => ({
-      id: `${release.modId}@${release.version}`,
-      name: `${release.modId}@${release.version}`,
-    }));
-  }
-
-  get cannotAdd() {
-    return !this.selectedVersion || this.loading || this.importing;
+  @action
+  openSettings() {
+    this.modal.show(VsmodModpackReleaseSettings, {
+      model: {
+        release: this.args.release,
+        icons: this.args.icons,
+        onSave: this.saveSettings,
+      },
+    });
   }
 
   @action
-  updateField(name, event) {
-    this.args.onChange({ ...this.args.release, [name]: event.target.value });
-  }
-
-  @action
-  async selectMod(value, item) {
-    const request = ++this.versionRequest;
-    this.selectedMod = value ? item : null;
-    this.selectedVersion = null;
-    this.versions = [];
-    this.loading = Boolean(value);
-    if (!value) {
-      return;
-    }
-    try {
-      const result = await ajax(`/moddb/modpacks/mods/${value}/releases.json`);
-      if (!this.isDestroying && request === this.versionRequest) {
-        this.versions = result.releases;
-      }
-    } catch (error) {
-      if (!this.isDestroying && request === this.versionRequest) {
-        popupAjaxError(error);
-      }
-    } finally {
-      if (!this.isDestroying && request === this.versionRequest) {
-        this.loading = false;
-      }
+  saveSettings(release) {
+    if (!this.isDestroying) {
+      this.args.onChange(release);
     }
   }
 
   @action
-  selectVersion(value) {
-    this.selectedVersion = value;
+  toggleMods() {
+    this.expanded = !this.expanded;
   }
 
   @action
-  addMod() {
-    const release = this.versions.find(
-      (row) => `${row.modId}@${row.version}` === this.selectedVersion
-    );
-    if (!release) {
+  openAddMod() {
+    this.modal.show(VsmodModpackAddMod, {
+      model: {
+        version: this.args.release.modpackVersion,
+        onAdd: this.addMod,
+      },
+    });
+  }
+
+  @action
+  addMod(mod) {
+    if (this.isDestroying) {
       return;
     }
     const mods = this.args.release.mods.filter(
-      (mod) => mod.modId.toLowerCase() !== release.modId.toLowerCase()
+      (item) => item.modId.toLowerCase() !== mod.modId.toLowerCase()
     );
-    mods.push({ modId: release.modId, version: release.version });
+    mods.push(mod);
     this.args.onChange({ ...this.args.release, mods });
+    this.expanded = true;
   }
 
   @action
@@ -95,74 +71,69 @@ export default class VsmodModpackReleaseEditor extends Component {
     });
   }
 
-  @action
-  async importFile(event) {
-    const input = event.target;
-    const file = input.files?.[0];
-    if (!file) {
-      return;
-    }
-    this.error = null;
-    if (file.size > 1048576) {
-      this.error = i18n("vsmod.modpack.import_error");
-      input.value = "";
-      return;
-    }
-    this.importing = true;
-    try {
-      const result = await ajax("/moddb/modpacks/import.json", {
-        type: "POST",
-        data: { manifest: await file.text() },
-      });
-      if (!this.isDestroying) {
-        this.args.onChange({ ...this.args.release, mods: result.mods });
-        this.importName = file.name;
-      }
-    } catch (error) {
-      if (!this.isDestroying) {
-        popupAjaxError(error);
-      }
-    } finally {
-      if (!this.isDestroying) {
-        this.importing = false;
-      }
-      input.value = "";
-    }
-  }
-
   <template>
     <fieldset class="vsmod-modpack-editor">
       <legend class="sr-only">{{i18n "vsmod.modpack.release"}}</legend>
       <div class="vsmod-modpack-editor__header">
-        <label>
-          <span>{{i18n "vsmod.modpack.gameVersion"}}</span>
-          <input
-            type="text"
-            value={{@release.gameVersion}}
-            required
-            {{on "input" (fn this.updateField "gameVersion")}}
-          />
-        </label>
-        <label>
-          <span>{{i18n "vsmod.modpack.modpackVersion"}}</span>
-          <input
-            type="text"
-            value={{@release.modpackVersion}}
-            required
-            {{on "input" (fn this.updateField "modpackVersion")}}
-          />
-        </label>
-        <label class="btn btn-default vsmod-modpack-editor__import">
-          {{dIcon "upload"}}
-          <span>{{i18n "vsmod.modpack.import"}}</span>
-          <input
-            class="sr-only"
-            type="file"
-            accept=".json,application/json"
-            disabled={{this.importing}}
-            {{on "change" this.importFile}}
-          />
-        </label>
+        <button
+          type="button"
+          class="vsmod-modpack-editor__icon"
+          title={{i18n "vsmod.modpack.release_settings"}}
+          {{on "click" this.openSettings}}
+        >
+          {{#if @release.iconUrl}}<img
+              src={{@release.iconUrl}}
+              alt=""
+            />{{else if @release.modpackIcon}}<img
+              src={{@release.modpackIcon}}
+              alt=""
+            />{{else}}{{dIcon "cubes"}}{{/if}}
+        </button>
+        <div class="vsmod-modpack-editor__identity">
+          <strong title={{@name}}>{{@name}}</strong>
+          <span title={{@release.modpackVersion}}>{{if
+              @release.modpackVersion
+              @release.modpackVersion
+              (i18n "vsmod.modpack.new_release")
+            }}</span>
+        </div>
+        <DButton
+          @translatedLabel={{i18n
+            "vsmod.modpack.mods_count"
+            count=@release.mods.length
+          }}
+          @translatedTitle={{i18n
+            "vsmod.modpack.mods_count"
+            count=@release.mods.length
+          }}
+          @icon={{if this.expanded "chevron-up" "chevron-down"}}
+          @action={{this.toggleMods}}
+          @ariaExpanded={{this.expanded}}
+          @ariaControls={{this.contentsId}}
+          class="btn-flat vsmod-modpack-editor__toggle"
+        />
+        <DButton
+          @label="vsmod.modpack.add_mod"
+          @title="vsmod.modpack.add_mods"
+          @icon="plus"
+          @action={{this.openAddMod}}
+          class="btn-flat vsmod-modpack-editor__add"
+        />
+        <DButton
+          @translatedLabel={{if
+            @release.gameVersion
+            @release.gameVersion
+            (i18n "vsmod.modpack.gameVersion")
+          }}
+          @action={{this.openSettings}}
+          class="btn-flat vsmod-modpack-editor__game-version"
+        />
+        <DButton
+          @icon="gear"
+          @title="vsmod.modpack.release_settings"
+          @action={{this.openSettings}}
+          class="btn-flat vsmod-modpack-editor__settings"
+        />
         <DButton
           @icon="trash-can"
           @title="vsmod.modpack.remove_release"
@@ -171,55 +142,36 @@ export default class VsmodModpackReleaseEditor extends Component {
           class="btn-flat vsmod-modpack-editor__remove"
         />
       </div>
-      <div class="vsmod-modpack-editor__selector">
-        <VsmodModChooser
-          class="vsmod-modpack-editor__project"
-          @content={{this.selectedMods}}
-          @value={{this.selectedMod.assetid}}
-          @valueProperty="assetid"
-          @nameProperty="name"
-          @onChange={{this.selectMod}}
-          @options={{hash headerAriaLabel=(i18n "vsmod.modpack.search_mods")}}
-        />
-        <ComboBox
-          class="vsmod-modpack-editor__version"
-          @content={{this.versionOptions}}
-          @value={{this.selectedVersion}}
-          @onChange={{this.selectVersion}}
-          @options={{hash
-            none="vsmod.modpack.choose_version"
-            filterable=true
-            disabled=this.loading
-            headerAriaLabel=(i18n "vsmod.modpack.choose_version")
-          }}
-        />
-        <DButton
-          @label="vsmod.modpack.add_mod"
-          @icon="plus"
-          @action={{this.addMod}}
-          @disabled={{this.cannotAdd}}
-        />
-      </div>
-      {{#if this.loading}}<p role="status">{{i18n
-            "vsmod.modpack.loading_versions"
-          }}</p>{{/if}}
-      {{#if this.importing}}<p role="status">{{i18n
-            "vsmod.modpack.importing"
-          }}</p>{{else if this.importName}}<p role="status">{{i18n
-            "vsmod.modpack.imported"
-            name=this.importName
-          }}</p>{{/if}}
-      <ul class="vsmod-modpack-editor__mods">
-        {{#each @release.mods key="modId" as |mod|}}
-          <li><span>{{mod.modId}}@{{mod.version}}</span><DButton
-              @icon="xmark"
-              @translatedTitle={{i18n "vsmod.modpack.remove_mod" id=mod.modId}}
-              @action={{fn this.removeMod mod.modId}}
-              class="btn-flat"
-            /></li>
-        {{/each}}
-      </ul>
-      {{#if this.error}}<p role="alert">{{this.error}}</p>{{/if}}
+      {{#if this.expanded}}
+        <ul id={{this.contentsId}} class="vsmod-modpack-editor__mods">
+          {{#each @release.mods key="modId" as |mod|}}
+            <li class="vsmod-modpack-topic__mod-card">
+              <div class="vsmod-modpack-topic__mod-cover">{{dIcon
+                  "cubes"
+                }}</div>
+              <div class="vsmod-modpack-topic__mod-copy">
+                <div class="vsmod-modpack-topic__mod-meta">
+                  <strong>{{mod.modId}}</strong>
+                  <span>{{mod.version}}</span>
+                </div>
+              </div>
+              <DButton
+                @icon="trash-can"
+                @translatedTitle={{i18n
+                  "vsmod.modpack.remove_mod"
+                  id=mod.modId
+                }}
+                @action={{fn this.removeMod mod.modId}}
+                class="btn-flat vsmod-modpack-editor__delete-mod"
+              />
+            </li>
+          {{else}}
+            <li class="vsmod-modpack-editor__empty">{{i18n
+                "vsmod.modpack.no_mods"
+              }}</li>
+          {{/each}}
+        </ul>
+      {{/if}}
     </fieldset>
   </template>
 }

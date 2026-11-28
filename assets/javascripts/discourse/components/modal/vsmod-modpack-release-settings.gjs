@@ -1,0 +1,352 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { fn } from "@ember/helper";
+import { on } from "@ember/modifier";
+import { action } from "@ember/object";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
+import { eq } from "discourse/truth-helpers";
+import DButton from "discourse/ui-kit/d-button";
+import DModal from "discourse/ui-kit/d-modal";
+import DModalCancel from "discourse/ui-kit/d-modal-cancel";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
+
+export default class VsmodModpackReleaseSettings extends Component {
+  @tracked release;
+  @tracked icons;
+  @tracked busy = false;
+  @tracked error;
+  @tracked importName;
+
+  constructor() {
+    super(...arguments);
+    this.release = structuredClone(this.args.model.release);
+    this.icons = this.args.model.icons || [];
+  }
+
+  get pendingIcon() {
+    return !this.release.iconUploadId &&
+      this.release.modpackIcon &&
+      !this.iconUrl
+      ? this.release.modpackIcon
+      : null;
+  }
+
+  get configs() {
+    return (this.release.modConfigs || []).map((file) => ({
+      ...file,
+      pending: !file.uploadId && !/^https?:\/\//.test(file.url || ""),
+    }));
+  }
+
+  get iconUrl() {
+    return (
+      this.icons.find((icon) => icon.id === this.release.iconUploadId)?.url ||
+      (/^https?:\/\//.test(this.release.modpackIcon || "")
+        ? this.release.modpackIcon
+        : null)
+    );
+  }
+
+  get selectedIcon() {
+    return this.release.iconUploadId || this.release.modpackIcon || "";
+  }
+
+  get iconOptions() {
+    if (
+      this.release.modpackIcon &&
+      !this.icons.some((icon) => icon.id === this.release.modpackIcon)
+    ) {
+      return [
+        ...this.icons,
+        {
+          id: this.release.modpackIcon,
+          name: i18n("vsmod.modpack.imported_icon"),
+        },
+      ];
+    }
+    return this.icons;
+  }
+
+  @action
+  updateField(name, event) {
+    this.release = { ...this.release, [name]: event.target.value };
+  }
+
+  @action
+  reuseIcon(event) {
+    const release = { ...this.release };
+    delete release.iconUploadId;
+    delete release.modpackIcon;
+    delete release.iconUrl;
+    const icon = this.iconOptions.find(
+      (option) => String(option.id) === event.target.value
+    );
+    if (typeof icon?.id === "number") {
+      release.iconUploadId = icon.id;
+      release.iconUrl = icon.url;
+    } else if (icon) {
+      release.modpackIcon = icon.id;
+    }
+    this.release = release;
+  }
+
+  @action
+  updatePath(index, event) {
+    this.release = {
+      ...this.release,
+      modConfigs: this.release.modConfigs.map((file, i) =>
+        i === index ? { ...file, path: event.target.value } : file
+      ),
+    };
+  }
+
+  @action
+  removeConfig(index) {
+    this.release = {
+      ...this.release,
+      modConfigs: this.release.modConfigs.filter((_, i) => i !== index),
+    };
+  }
+
+  async upload(file, kind) {
+    const data = new FormData();
+    data.append("file", file);
+    data.append("kind", kind);
+    return ajax("/moddb/modpacks/uploads.json", {
+      type: "POST",
+      data,
+      processData: false,
+      contentType: false,
+    });
+  }
+
+  @action
+  async importFiles(kind, event) {
+    const input = event.target;
+    const files = Array.from(input.files || []);
+    if (!files.length || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.error = null;
+    try {
+      if (kind === "manifest") {
+        if (files[0].size > 1048576) {
+          this.error = i18n("vsmod.modpack.import_error");
+          return;
+        }
+        const imported = await ajax("/moddb/modpacks/import.json", {
+          type: "POST",
+          data: { manifest: await files[0].text() },
+        });
+        if (!this.isDestroying) {
+          const release = { ...this.release };
+          if (Object.hasOwn(imported, "modpackIcon") || imported.iconUploadId) {
+            delete release.iconUploadId;
+            delete release.modpackIcon;
+            delete release.iconUrl;
+          }
+          this.release = { ...release, ...imported };
+          this.importName = files[0].name;
+        }
+      } else if (kind === "icon") {
+        const upload = await this.upload(files[0], kind);
+        if (!this.isDestroying) {
+          this.icons = [
+            ...this.icons.filter((icon) => icon.id !== upload.id),
+            { id: upload.id, url: upload.url, name: upload.name },
+          ];
+          const release = { ...this.release };
+          delete release.modpackIcon;
+          this.release = {
+            ...release,
+            iconUploadId: upload.id,
+            iconUrl: upload.url,
+          };
+        }
+      } else {
+        // Keep successful uploads if a later file fails so it can be retried independently.
+        for (const file of files) {
+          const upload = await this.upload(file, kind);
+          if (this.isDestroying) {
+            return;
+          }
+          const path = file.webkitRelativePath || file.name;
+          const configs = this.release.modConfigs || [];
+          const match = configs.find(
+            (config) =>
+              config.path === path ||
+              (!config.uploadId &&
+                !/^https?:\/\//.test(config.url) &&
+                config.url?.replaceAll("\\", "/").split("/").pop() ===
+                  file.name)
+          );
+          this.release = {
+            ...this.release,
+            modConfigs: [
+              ...configs.filter((config) => config !== match),
+              { path: match?.path || path, uploadId: upload.id },
+            ],
+          };
+        }
+      }
+    } catch (error) {
+      if (!this.isDestroying) {
+        popupAjaxError(error);
+      }
+    } finally {
+      if (!this.isDestroying) {
+        this.busy = false;
+      }
+      input.value = "";
+    }
+  }
+
+  @action
+  save(event) {
+    event.preventDefault();
+    if (this.busy) {
+      return;
+    }
+    const unresolved =
+      (!this.release.iconUploadId &&
+        this.release.modpackIcon &&
+        !/^https?:\/\//.test(this.release.modpackIcon)) ||
+      this.release.modConfigs?.some(
+        (file) => !file.uploadId && !/^https?:\/\//.test(file.url || "")
+      );
+    if (unresolved) {
+      this.error = i18n("vsmod.modpack.missing_resources");
+      return;
+    }
+    this.args.model.onSave(this.release);
+    this.args.closeModal();
+  }
+
+  <template>
+    <DModal
+      @title={{i18n "vsmod.modpack.release_settings"}}
+      @closeModal={{@closeModal}}
+      class="vsmod-modpack-settings"
+    >
+      <:body>
+        <form id="vsmod-modpack-settings-form" {{on "submit" this.save}}>
+          <fieldset disabled={{this.busy}}>
+            <div class="vsmod-modpack-settings__versions">
+              <label><span>{{i18n "vsmod.modpack.modpackVersion"}}</span><input
+                  type="text"
+                  required
+                  value={{this.release.modpackVersion}}
+                  placeholder="1.0.0"
+                  {{on "input" (fn this.updateField "modpackVersion")}}
+                /></label>
+              <label><span>{{i18n "vsmod.modpack.gameVersion"}}</span><input
+                  type="text"
+                  required
+                  value={{this.release.gameVersion}}
+                  placeholder="1.22.7"
+                  {{on "input" (fn this.updateField "gameVersion")}}
+                /></label>
+            </div>
+            <label
+              class="btn btn-default vsmod-modpack-settings__upload"
+            >{{dIcon "file-import"}}<span>{{i18n
+                  "vsmod.modpack.import"
+                }}</span><input
+                class="sr-only"
+                type="file"
+                accept=".json,application/json"
+                {{on "change" (fn this.importFiles "manifest")}}
+              /></label>
+            <section class="vsmod-modpack-settings__icon">
+              <h3>{{i18n "vsmod.modpack.icon"}}</h3>
+              {{#if this.iconUrl}}<img src={{this.iconUrl}} alt="" />{{/if}}
+              {{#if this.pendingIcon}}<p
+                  class="vsmod-modpack-settings__hint"
+                >{{i18n
+                    "vsmod.modpack.pending_resource"
+                    name=this.pendingIcon
+                  }}</p>{{/if}}
+              <label
+                class="btn btn-default vsmod-modpack-settings__upload"
+              >{{dIcon "image"}}<span>{{i18n
+                    "vsmod.modpack.upload_icon"
+                  }}</span><input
+                  class="sr-only"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  {{on "change" (fn this.importFiles "icon")}}
+                /></label>
+              <label><span>{{i18n "vsmod.modpack.reuse_icon"}}</span><select
+                  {{on "change" this.reuseIcon}}
+                ><option value="" selected={{eq this.selectedIcon ""}}>{{i18n
+                      "vsmod.modpack.no_icon"
+                    }}</option>{{#each this.iconOptions as |icon|}}<option
+                      value={{icon.id}}
+                      selected={{eq icon.id this.selectedIcon}}
+                    >{{icon.name}}</option>{{/each}}</select></label>
+            </section>
+            <section>
+              <h3>{{i18n "vsmod.modpack.config_files"}}</h3>
+              <p class="vsmod-modpack-settings__hint">{{i18n
+                  "vsmod.modpack.config_hint"
+                }}</p>
+              <label
+                class="btn btn-default vsmod-modpack-settings__upload"
+              >{{dIcon "file-import"}}<span>{{i18n
+                    "vsmod.modpack.upload_configs"
+                  }}</span><input
+                  class="sr-only"
+                  type="file"
+                  multiple
+                  {{on "change" (fn this.importFiles "config")}}
+                /></label>
+              <ul class="vsmod-modpack-settings__configs">
+                {{#each this.configs key="@index" as |file index|}}
+                  <li><div class="vsmod-modpack-settings__config"><input
+                        aria-label={{i18n "vsmod.modpack.config_path"}}
+                        type="text"
+                        value={{file.path}}
+                        required
+                        {{on "input" (fn this.updatePath index)}}
+                      />{{#if file.pending}}<span
+                          class="vsmod-modpack-settings__hint"
+                        >{{i18n
+                            "vsmod.modpack.pending_resource"
+                            name=file.url
+                          }}</span>{{/if}}</div><DButton
+                      @icon="trash-can"
+                      @title="vsmod.modpack.remove_file"
+                      @action={{fn this.removeConfig index}}
+                      @disabled={{this.busy}}
+                      class="btn-flat"
+                    /></li>
+                {{/each}}
+              </ul>
+            </section>
+          </fieldset>
+        </form>
+        {{#if this.busy}}<p role="status">{{i18n
+              "vsmod.modpack.importing"
+            }}</p>{{/if}}
+        {{#if this.importName}}<p role="status">{{i18n
+              "vsmod.modpack.imported"
+              name=this.importName
+            }}</p>{{/if}}
+        {{#if this.error}}<p role="alert">{{this.error}}</p>{{/if}}
+      </:body>
+      <:footer>
+        <DButton
+          @label="save"
+          @type="submit"
+          @disabled={{this.busy}}
+          form="vsmod-modpack-settings-form"
+          class="btn-primary vsmod-modpack-settings__save"
+        />
+        <DModalCancel @close={{@closeModal}} />
+      </:footer>
+    </DModal>
+  </template>
+}

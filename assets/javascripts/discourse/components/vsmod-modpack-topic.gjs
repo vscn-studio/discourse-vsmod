@@ -48,6 +48,15 @@ export default class VsmodModpackTopic extends Component {
   <template>
     <div class="vsmod-topic vsmod-modpack-topic">
       <div class="vsmod-topic__meta">
+        {{#if this.latest.iconUrl}}<img
+            class="vsmod-topic__logo"
+            src={{this.latest.iconUrl}}
+            alt=""
+          />{{else if this.latest.modpackIcon}}<img
+            class="vsmod-topic__logo"
+            src={{this.latest.modpackIcon}}
+            alt=""
+          />{{/if}}
         <div class="vsmod-topic__details">
           <dl class="vsmod-topic__fields">
             <div class="vsmod-topic__field"><dt>{{i18n "vsmod.author"}}</dt><dd
@@ -107,13 +116,24 @@ export default class VsmodModpackTopic extends Component {
         <div class="vsmod-topic__releases">
           {{#each this.releases key="contentKey" as |release|}}
             <section class="vsmod-release">
-              <div class="vsmod-release__info">
-                <h3 class="vsmod-release__title"><span
-                    class="vsmod-release__version"
-                  >{{release.modpackVersion}}</span></h3>
-                <div class="vsmod-release__compatibility"><span>{{i18n
-                      "vsmod.game_version"
-                    }}</span><span>{{release.gameVersion}}</span></div>
+              <div class="vsmod-release__identity">
+                {{#if release.iconUrl}}<img
+                    class="vsmod-modpack-topic__release-icon"
+                    src={{release.iconUrl}}
+                    alt=""
+                  />{{else if release.modpackIcon}}<img
+                    class="vsmod-modpack-topic__release-icon"
+                    src={{release.modpackIcon}}
+                    alt=""
+                  />{{/if}}
+                <div class="vsmod-release__info">
+                  <h3 class="vsmod-release__title"><span
+                      class="vsmod-release__version"
+                    >{{release.modpackVersion}}</span></h3>
+                  <div class="vsmod-release__compatibility"><span>{{i18n
+                        "vsmod.game_version"
+                      }}</span><span>{{release.gameVersion}}</span></div>
+                </div>
               </div>
               <div class="vsmod-release__actions">
                 <a

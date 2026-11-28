@@ -20,6 +20,20 @@ zh_CN:
         empty: 没有符合条件的整合包。
         load_error: 无法加载整合包，请稍后重试。
         publish: 发布整合包
+        release_settings: 版本设置
+        new_release: 新版本
+        icon: 整合包图标
+        upload_icon: 上传图标
+        reuse_icon: 复用已有图标
+        no_icon: 无图标
+        config_files: 模组配置文件
+        upload_configs: 导入配置文件
+        config_path: ModConfig 内的相对路径
+        remove_file: 移除配置文件
+        config_hint: 可多选站点允许上传的文件类型。路径相对于 ModConfig，可填写子目录，同路径文件会被替换。
+        missing_resources: 请先上传清单引用的本地图标和配置文件，再保存。
+        pending_resource: "待上传 — %{name}"
+        imported_icon: 已导入的图标
         details: 整合包信息
         import: 导入 modpack.json
         import_error: 请导入含模组清单的 modpack.json，大小上限为 1 MB。
@@ -30,6 +44,8 @@ zh_CN:
         search_mods: 搜索模组名称或 ID
         choose_version: 选择模组版本
         add_mod: 添加
+        add_mods: 添加模组
+        no_mods: 暂无模组
         remove_mod: "移除 %{id}"
         loading_versions: 正在加载版本…
         loading_mods: 正在加载模组…
@@ -38,7 +54,7 @@ zh_CN:
         imported: "已导入 %{name}"
         gameVersion: 游戏版本
         modpackVersion: 整合包版本
-        composer_hint: 标题填写整合包名称，正文填写介绍。每行一个版本，导入仅替换该行模组。编辑首帖可添加版本，首行为最新版。
+        composer_hint: 标题填写名称，正文填写介绍。每行一个版本，在版本设置中导入清单、图标和配置文件。编辑首帖可添加版本，首行为最新版。
         download: 下载 modpack.json
         one_click_download: 一键下载
         one_click_download_hint: 在 MVL 中确认导入并下载整合包，需要安装支持 mvl 协议的 MVL。

@@ -31,6 +31,21 @@ class ModpackEditor extends Component {
     return this.rows.length === 1;
   }
 
+  get icons() {
+    const icons = new Map();
+    for (const { release } of this.rows) {
+      const id = release.iconUploadId || release.modpackIcon;
+      if (id && !icons.has(id)) {
+        icons.set(id, {
+          id,
+          url: release.iconUrl || release.modpackIcon,
+          name: release.modpackVersion,
+        });
+      }
+    }
+    return [...icons.values()];
+  }
+
   @action
   toggleDetails() {
     this.expanded = !this.expanded;
@@ -51,6 +66,9 @@ class ModpackEditor extends Component {
         release: {
           gameVersion: this.rows[0].release.gameVersion,
           modpackVersion: "",
+          iconUploadId: this.rows[0].release.iconUploadId,
+          iconUrl: this.rows[0].release.iconUrl,
+          modpackIcon: this.rows[0].release.modpackIcon,
           mods: [],
         },
       },
@@ -90,6 +108,8 @@ class ModpackEditor extends Component {
           {{#each this.rows key="id" as |row|}}
             <VsmodModpackReleaseEditor
               @release={{row.release}}
+              @name={{@model.title}}
+              @icons={{this.icons}}
               @onChange={{fn this.updateRelease row.id}}
               @onRemove={{fn this.removeRelease row.id}}
               @onlyRelease={{this.onlyRelease}}

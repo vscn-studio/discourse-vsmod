@@ -22,9 +22,11 @@ Bring official Vintage Story mod cards, bot-authored introductions, and local di
 
 ## Modpacks
 
-Select a separate Modpack topic category in the plugin settings. Select Modpacks and click Publish modpack. Use the title for the name and the body for the introduction. Each form row represents one release with a game version, modpack version, and mod list. Search for a mod, choose its version, and add it as a removable `modId@version` tag. Each row accepts its own `modpack.json` import, which replaces that row's mod list.
+Select a separate modpack topic category in the plugin settings. Open Modpacks and click Publish modpack. Use the title for the name and the body for the introduction. Each row represents one release. Click Add mod to search the catalog and select a version. Click the mod count to expand the list and remove individual entries.
 
-Publishing follows Discourse identity, category permissions, moderation, and editing rules. Edit the first post and add a version to publish updates. The first row is the latest release, and earlier releases remain downloadable. Topic tabs show the introduction and releases, each with an expandable list of mod cards. Downloaded `modpack.json` files contain only the `mods` list. One-click download uses the MVL protocol and a dedicated endpoint supplying the name, game version, and modpack version.
+In release settings, enter the pack and game versions, upload or reuse an icon, and select multiple configuration files. Paths are relative to MVL’s `ModConfig` directory. Uploads follow the forum’s `authorized_extensions` setting. Administrators can allow extensions such as `json` and `cfg` there. Import a release’s `modpack.json` to load its mod list, versions, and resource references. Select any referenced local files for upload.
+
+Edit the first post and add a version to publish an update. The first row is the latest release. The Versions tab offers an expandable mod list, a manifest download, and a one-click MVL link for each release. Both downloads include the selected release’s mods and links to its icon and configuration files.
 
 ## Requirements
 

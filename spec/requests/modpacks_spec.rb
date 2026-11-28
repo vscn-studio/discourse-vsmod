@@ -48,7 +48,9 @@ RSpec.describe "Modpack publishing" do
       topic.relative_url
     )
     get "/moddb/modpacks/#{topic.id}/download"
-    expect(JSON.parse(response.body)).to eq(manifest.slice("mods"))
+    expect(JSON.parse(response.body)).to include(
+      manifest.slice("mods", "gameVersion", "modpackVersion", "modpackName")
+    )
     expect(response.headers["Content-Disposition"]).to include(
       "attachment",
       "modpack.json"
@@ -81,9 +83,11 @@ RSpec.describe "Modpack publishing" do
       "modpackVersion" => "2.0.0"
     )
     get "/moddb/modpacks/#{topic.id}/download.json?version=1.0.0"
-    expect(JSON.parse(response.body)).to eq(manifest.slice("mods"))
+    expect(JSON.parse(response.body)).to include(
+      manifest.slice("mods", "gameVersion", "modpackVersion")
+    )
     get "/moddb/modpacks/#{topic.id}/download.json?version=2.0.0"
-    expect(JSON.parse(response.body)).to eq(
+    expect(JSON.parse(response.body)).to include(
       "mods" => [{ "modId" => "other", "version" => "4.0" }]
     )
     get "/moddb/modpacks/#{topic.id}/download.json?version=missing"
@@ -115,7 +119,9 @@ RSpec.describe "Modpack publishing" do
             "modpackVersion" => manifest["modpackVersion"]
           )
         else
-          expect(body.keys).to eq(["mods"])
+          expect(body).to include(
+            manifest.slice("modpackName", "gameVersion", "modpackVersion")
+          )
           expect(response.headers["Content-Disposition"]).to include(
             "attachment",
             "modpack.json"
@@ -194,7 +200,9 @@ RSpec.describe "Modpack publishing" do
              ).to_json
          }
     expect(response.status).to eq(200)
-    expect(response.parsed_body).to eq(manifest.slice("mods"))
+    expect(response.parsed_body).to eq(
+      manifest.slice("mods", "gameVersion", "modpackVersion")
+    )
   end
 
   it "searches official names and IDs and returns pinned versions for the selected project" do
@@ -233,6 +241,112 @@ RSpec.describe "Modpack publishing" do
         }
       ]
     )
+  end
+
+  it "uploads configuration files using the forum's allowed file types" do
+    config = Tempfile.new(%w[settings .cfg])
+    config.write("enabled=true")
+    config.rewind
+    file = Rack::Test::UploadedFile.new(config.path, "text/plain")
+    post "/moddb/modpacks/uploads.json", params: { file: file, kind: "config" }
+    expect(response.status).to eq(403)
+    sign_in(user)
+    SiteSetting.authorized_extensions = "png"
+    post "/moddb/modpacks/uploads.json", params: { file: file, kind: "config" }
+    expect(response.status).to eq(422)
+    SiteSetting.authorized_extensions = "png|cfg"
+    post "/moddb/modpacks/uploads.json", params: { file: file, kind: "config" }
+    expect(response.status).to eq(200)
+    upload = Upload.find(response.parsed_body["id"])
+    expect(UserUpload.exists?(user: user, upload: upload)).to eq(true)
+    expect(upload.original_filename).to end_with(".cfg")
+    post "/moddb/modpacks/uploads.json", params: { file: file, kind: "icon" }
+    expect(response.status).to eq(400)
+  ensure
+    config.close!
+  end
+
+  it "pins uploads to each release and preserves reused icons when another release is removed" do
+    sign_in(user)
+    icon = Fabricate(:upload, user: user)
+    config = Fabricate(:upload, user: user)
+    manifest["iconUploadId"] = icon.id
+    manifest["modConfigs"] = [
+      { "path" => "example/settings.json", "uploadId" => config.id }
+    ]
+    topic = publish
+    field = topic._custom_fields.find_by!(name: "vsmod_modpack")
+    expect(
+      UploadReference.where(target: field).pluck(:upload_id)
+    ).to contain_exactly(icon.id, config.id)
+    get "/moddb/modpacks/#{topic.id}/download"
+    body = JSON.parse(response.body)
+    expect(body["modpackIcon"]).to eq(
+      DiscourseVsmod::ModpackResources.url(topic, icon.id)
+    )
+    expect(body["modConfigs"]).to eq(
+      [
+        {
+          "path" => "example/settings.json",
+          "url" => DiscourseVsmod::ModpackResources.url(topic, config.id)
+        }
+      ]
+    )
+    expect(body).not_to have_key("iconUploadId")
+    release = manifest.except("modConfigs").merge("modpackVersion" => "2.0.0")
+    # A staff editor can reuse an icon already attached by the author.
+    sign_in(Fabricate(:admin))
+    put "/posts/#{topic.first_post.id}.json",
+        params: {
+          post: {
+            vsmod_manifest: { "releases" => [release] }.to_json
+          }
+        }
+    expect(response.status).to eq(200)
+    field = topic._custom_fields.find_by!(name: "vsmod_modpack")
+    expect(UploadReference.where(target: field).pluck(:upload_id)).to eq(
+      [icon.id]
+    )
+    get "/moddb/modpacks/#{topic.id}/resources/#{config.id}"
+    expect(response.status).to eq(404)
+  end
+
+  it "rejects attaching another user's upload" do
+    sign_in(user)
+    manifest["iconUploadId"] = Fabricate(:upload).id
+    expect do
+      post "/posts.json",
+           params: {
+             title: manifest["modpackName"],
+             raw: manifest["modpackDescription"],
+             category: modpack_category.id,
+             vsmod_manifest: manifest.to_json
+           }
+    end.not_to change(Topic, :count)
+    expect(response.status).to eq(400)
+  end
+
+  it "serves only attached resources from visible modpacks without a login session" do
+    SiteSetting.login_required = true
+    sign_in(user)
+    icon = Fabricate(:upload, user: user)
+    manifest["iconUploadId"] = icon.id
+    topic = publish
+    fixture = file_from_fixtures("logo.png")
+    allow(Discourse.store).to receive(:path_for).with(icon).and_return(
+      fixture.path
+    )
+    sign_out
+    path = "/moddb/modpacks/#{topic.id}/resources/#{icon.id}"
+    get path
+    expect(response.status).to eq(200)
+    expect(response.headers["X-Content-Type-Options"]).to eq("nosniff")
+    get "/moddb/modpacks/#{topic.id}/resources/#{Fabricate(:upload).id}"
+    expect(response.status).to eq(404)
+    modpack_category.set_permissions(staff: :full)
+    modpack_category.save!
+    get path
+    expect(response.status).to eq(404)
   end
 
   it "hides unlisted and hidden topics from lists and downloads" do
@@ -306,7 +420,9 @@ RSpec.describe "Modpack publishing" do
     expect(response.status).to eq(400)
     expect(topic.first_post.reload.raw).to eq(manifest["modpackDescription"])
     get "/moddb/modpacks/#{topic.id}/download"
-    expect(JSON.parse(response.body)).to eq(manifest.slice("mods"))
+    expect(JSON.parse(response.body)).to include(
+      manifest.slice("mods", "gameVersion", "modpackVersion")
+    )
   end
 
   it "validates metadata before a new topic enters the review queue" do

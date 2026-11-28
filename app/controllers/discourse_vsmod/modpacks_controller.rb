@@ -3,11 +3,11 @@
 module ::DiscourseVsmod
   class ModpacksController < ::ApplicationController
     requires_plugin PLUGIN_NAME
-    skip_before_action :check_xhr, only: %i[download manifest]
+    skip_before_action :check_xhr, only: %i[download manifest resource]
     skip_before_action :redirect_to_login_if_required,
-                       only: %i[download manifest]
-    before_action :ensure_logged_in, only: %i[import mods releases]
-    before_action :find_topic, only: %i[download manifest contents]
+                       only: %i[download manifest resource]
+    before_action :ensure_logged_in, only: %i[import mods releases upload]
+    before_action :find_topic, only: %i[download manifest contents resource]
 
     rescue_from ModpackManifest::Invalid do
       render json: {
@@ -24,7 +24,87 @@ module ::DiscourseVsmod
     end
 
     def import
-      render json: { mods: ModpackManifest.mods(params.require(:manifest)) }
+      render json: ModpackManifest.import(params.require(:manifest))
+    end
+
+    def upload
+      RateLimiter.new(
+        current_user,
+        "uploads-per-minute",
+        SiteSetting.max_uploads_per_minute,
+        1.minute
+      ).performed!
+      file = params.require(:file)
+      kind = params.require(:kind)
+      unless %w[icon config].include?(kind) && file.respond_to?(:tempfile)
+        raise ModpackManifest::Invalid
+      end
+      limit =
+        (
+          if kind == "icon"
+            SiteSetting.max_image_size_kb
+          else
+            SiteSetting.max_attachment_size_kb
+          end
+        )
+      unless file.size.between?(1, limit.kilobytes)
+        raise ModpackManifest::Invalid
+      end
+      if kind == "icon" &&
+           !File
+             .extname(file.original_filename)
+             .downcase
+             .in?(%w[.png .jpg .jpeg .webp])
+        raise ModpackManifest::Invalid
+      end
+      upload =
+        UploadCreator.new(
+          file.tempfile,
+          file.original_filename,
+          type: "vsmod_modpack"
+        ).create_for(current_user.id)
+      if upload.errors.any?
+        return(
+          render json: {
+                   errors: upload.errors.full_messages
+                 },
+                 status: :unprocessable_entity
+        )
+      end
+      if kind == "icon" && !ModpackResources.icon?(upload)
+        raise ModpackManifest::Invalid
+      end
+      render json: {
+               id: upload.id,
+               url:
+                 UrlHelper.cook_url(
+                   upload.url,
+                   secure: SiteSetting.secure_uploads? && upload.secure
+                 ),
+               name: file.original_filename
+             }
+    end
+
+    def resource
+      id = params[:upload_id].to_i
+      if ModpackResources.ids(Modpack.manifest(@topic)).exclude?(id)
+        raise Discourse::NotFound
+      end
+      upload = Upload.find_by(id: id)
+      raise Discourse::NotFound unless upload
+      inline = ModpackResources.icon?(upload)
+      response.headers["Content-Security-Policy"] = "sandbox"
+      response.headers["X-Content-Type-Options"] = "nosniff"
+      if Discourse.store.external?
+        redirect_to Discourse.store.url_for(upload, force_download: !inline),
+                    allow_other_host: true
+      else
+        path = Discourse.store.path_for(upload)
+        raise Discourse::NotFound unless path && File.file?(path)
+        send_file path,
+                  filename: upload.original_filename,
+                  disposition: inline ? "inline" : "attachment"
+      end
     end
 
     def index
@@ -32,18 +112,14 @@ module ::DiscourseVsmod
     end
 
     def download
-      release = Modpack.release(@topic, params[:version])
-      send_data JSON.pretty_generate(release.slice("mods")),
+      send_data JSON.pretty_generate(export_manifest),
                 filename: "modpack.json",
                 type: "application/json",
                 disposition: "attachment"
     end
 
     def manifest
-      render json:
-               Modpack.release(@topic, params[:version]).merge(
-                 "modpackName" => @topic.title
-               )
+      render json: export_manifest
     end
 
     def contents
@@ -99,6 +175,10 @@ module ::DiscourseVsmod
     end
 
     private
+
+    def export_manifest
+      ModpackResources.export(@topic, Modpack.release(@topic, params[:version]))
+    end
 
     def find_topic
       @topic = Modpack.visible_topics(guardian).find_by(id: params[:topic_id])

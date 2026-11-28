@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "uri"
 
 module ::DiscourseVsmod
   class ModpackManifest
@@ -36,9 +37,92 @@ module ::DiscourseVsmod
               "gameVersion" => text(release["gameVersion"], 80, required: true),
               "modpackVersion" => version,
               "mods" => mods(release)
-            }
+            }.merge(resources(release))
           end
       }
+    end
+
+    def self.import(input)
+      input = data(input)
+      result = { "mods" => mods(input) }.merge(
+        resources(input, allow_relative: true)
+      )
+      %w[gameVersion modpackVersion].each do |key|
+        result[key] = text(input[key], 80, required: true) unless input[key].nil?
+      end
+      result
+    end
+
+    def self.resources(input, allow_relative: false)
+      result = {}
+      if input["iconUploadId"]
+        result["iconUploadId"] = upload_id(input["iconUploadId"])
+      elsif input["modpackIcon"].present?
+        result["modpackIcon"] = resource_url(
+          input["modpackIcon"],
+          allow_relative: allow_relative
+        )
+      end
+      if input.key?("modConfigs")
+        files = input["modConfigs"]
+        raise Invalid unless files.is_a?(Array) && files.length <= 200
+        paths = Set.new
+        result["modConfigs"] = files.map do |file|
+          raise Invalid unless file.is_a?(Hash)
+          path = config_path(file["path"])
+          raise Invalid unless paths.add?(path.downcase)
+          resource =
+            if file["uploadId"]
+              { "uploadId" => upload_id(file["uploadId"]) }
+            else
+              {
+                "url" =>
+                  resource_url(file["url"], allow_relative: allow_relative)
+              }
+            end
+          { "path" => path }.merge(resource)
+        end
+      end
+      result
+    end
+
+    def self.upload_id(value)
+      raise Invalid unless value.is_a?(Integer) && value.positive?
+      value
+    end
+
+    def self.config_path(value)
+      path = text(value, 500, required: true).tr("\\", "/")
+      if path
+           .split("/", -1)
+           .any? { |part|
+             part.empty? || %w[. ..].include?(part) ||
+               part.match?(/[<>:"|?*\x00-\x1f]/)
+           }
+        raise Invalid
+      end
+      path
+    end
+
+    def self.resource_url(value, allow_relative: false)
+      value = text(value, 2000, required: true)
+      if allow_relative && !value.match?(/\A[a-z][a-z0-9+.-]*:/i) &&
+           !value.start_with?("//")
+        return config_path(value.delete_prefix("./"))
+      end
+      if allow_relative && value.match?(%r{\A(file:///|[a-z]:[\\/])}i)
+        # A browser import needs a second file selection for local resources.
+        value = URI::DEFAULT_PARSER.unescape(value) if value.match?(/\Afile:/i)
+        return config_path(value.tr("\\", "/").split("/").last)
+      end
+      uri = URI.parse(value)
+      if %w[http https].include?(uri.scheme) && uri.host.present? &&
+           uri.userinfo.nil?
+        return value
+      end
+      raise Invalid
+    rescue URI::InvalidURIError
+      raise Invalid
     end
 
     def self.mods(input)
@@ -51,10 +135,12 @@ module ::DiscourseVsmod
         unless id.match?(/\A[a-zA-Z0-9_-]+\z/) && ids.add?(id.downcase)
           raise Invalid
         end
-        {
+        result = {
           "modId" => id,
           "version" => text(mod["version"], 100, required: true)
         }
+        result["name"] = text(mod["name"], 255) if mod["name"].present?
+        result
       end
     end
 

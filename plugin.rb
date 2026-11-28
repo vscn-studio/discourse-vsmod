@@ -15,6 +15,7 @@ register_svg_icon "star"
 register_svg_icon "bell"
 register_svg_icon "envelope"
 register_svg_icon "download"
+register_svg_icon "file-import"
 
 module ::DiscourseVsmod
   PLUGIN_NAME = "discourse-vsmod"
@@ -41,6 +42,13 @@ after_initialize do
   end
 
   reloadable_patch { PostRevisor.prepend(DiscourseVsmod::ModpackPostRevisor) }
+  reloadable_patch do
+    TopicCustomField.has_many :vsmod_upload_references,
+                              as: :target,
+                              class_name: "UploadReference",
+                              dependent: :destroy
+    Topic.prepend(DiscourseVsmod::ModpackUploadReferences)
+  end
   on(:before_create_post) do |_post, opts|
     next if opts[:vsmod_manifest].blank?
     if !SiteSetting.vsmod_enabled || opts[:topic_id].present? ||
@@ -56,9 +64,9 @@ after_initialize do
       if !SiteSetting.vsmod_enabled || topic.private_message?
         raise Discourse::InvalidParameters.new(:vsmod_manifest)
       end
-      topic.custom_fields[
-        DiscourseVsmod::Modpack::FIELD
-      ] = DiscourseVsmod::Modpack.parse(creator.opts[:vsmod_manifest])
+      manifest = DiscourseVsmod::Modpack.parse(creator.opts[:vsmod_manifest])
+      DiscourseVsmod::ModpackResources.validate!(manifest, creator.user)
+      topic.custom_fields[DiscourseVsmod::Modpack::FIELD] = manifest
     end
   end
 
@@ -70,6 +78,11 @@ after_initialize do
       raise Discourse::InvalidParameters.new(:vsmod_manifest)
     end
     manifest = DiscourseVsmod::Modpack.parse(value)
+    DiscourseVsmod::ModpackResources.validate!(
+      manifest,
+      changes.user,
+      previous: previous
+    )
     changes.record_change("vsmod_manifest", previous.to_json, manifest.to_json)
     topic.custom_fields[DiscourseVsmod::Modpack::FIELD] = manifest
   end
@@ -81,7 +94,18 @@ after_initialize do
       SiteSetting.vsmod_enabled && object.is_first_post? && !object.hidden? &&
         !object.trashed? && scope.can_see?(object.topic)
     end
-  ) { DiscourseVsmod::Modpack.manifest(object.topic) }
+  ) do
+    manifest = DiscourseVsmod::Modpack.manifest(object.topic)
+    if manifest
+      manifest["releases"].each do |release|
+        release["iconUrl"] = DiscourseVsmod::ModpackResources.url(
+          object.topic,
+          release["iconUploadId"]
+        ) if release["iconUploadId"]
+      end
+    end
+    manifest
+  end
 
   reloadable_patch do
     SiteSetting.singleton_class.prepend(DiscourseVsmod::SiteSettingLabels)

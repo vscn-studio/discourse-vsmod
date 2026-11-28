@@ -20,6 +20,20 @@ en:
         empty: No modpacks match these filters.
         load_error: Could not load modpacks. Please try again later.
         publish: Publish modpack
+        release_settings: Version settings
+        new_release: New version
+        icon: Modpack icon
+        upload_icon: Upload icon
+        reuse_icon: Reuse an icon
+        no_icon: No icon
+        config_files: Mod configuration files
+        upload_configs: Import configuration files
+        config_path: Relative path inside ModConfig
+        remove_file: Remove configuration file
+        config_hint: Select files of a type allowed by the forum. Paths are relative to ModConfig and may include subdirectories. Matching paths are replaced.
+        missing_resources: Upload local icons and configuration files referenced by the manifest before saving.
+        pending_resource: "Upload required — %{name}"
+        imported_icon: Imported icon
         details: Modpack details
         import: Import modpack.json
         import_error: Import a modpack.json containing a mod list, up to 1 MB.
@@ -30,6 +44,8 @@ en:
         search_mods: Search mod name or ID
         choose_version: Select mod version
         add_mod: Add
+        add_mods: Add mods
+        no_mods: No mods added
         remove_mod: "Remove %{id}"
         loading_versions: Loading versions…
         loading_mods: Loading mods…
@@ -38,7 +54,7 @@ en:
         imported: "Imported %{name}"
         gameVersion: Game version
         modpackVersion: Modpack version
-        composer_hint: Use the title for the name and the body for the introduction. Each row is one version. Import replaces that row's mods. Edit the first post to add versions. The first row is the latest.
+        composer_hint: Use the title for the name and the body for the introduction. Configure each version to import its manifest, icon and configuration files. Edit the first post to add versions. The first row is the latest.
         download: Download modpack.json
         one_click_download: One-click download
         one_click_download_hint: Open this modpack in MVL to confirm import and download. Requires MVL with mvl protocol support.

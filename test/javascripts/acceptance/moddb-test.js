@@ -4,6 +4,7 @@ import {
   find,
   triggerEvent,
   visit,
+  waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -174,7 +175,7 @@ acceptance("Vintage Story mod library", function (needs) {
 
 acceptance("Modpack composer", function (needs) {
   needs.user();
-  needs.settings({ vsmod_enabled: true, vsmod_category_id: 1 });
+  needs.settings({ vsmod_enabled: true, vsmod_modpack_category_id: 1 });
   needs.site({
     categories: [{ id: 1, name: "Modpacks", slug: "modpacks", permission: 1 }],
   });
@@ -196,16 +197,26 @@ acceptance("Modpack composer", function (needs) {
       helper.response({ items: [], total: 0, page: 1, per_page: 24 })
     );
     server.post("/moddb/modpacks/import.json", () =>
-      helper.response({ manifest })
+      helper.response({
+        mods: manifest.mods,
+        gameVersion: manifest.gameVersion,
+        modpackVersion: manifest.modpackVersion,
+      })
     );
   });
 
-  test("opens the native composer and imports the name, description and pinned mods", async function (assert) {
+  test("opens the native composer and imports pinned mods into a release", async function (assert) {
     await visit("/moddb?category=modpacks");
     await click(".vsmod-catalog__publish");
     assert.dom("#reply-control .vsmod-modpack-composer").exists();
+    const model = this.container.lookup("service:composer").model;
+    const title = model.title;
+    const reply = model.reply;
 
-    const input = find('.vsmod-modpack-composer input[type="file"]');
+    await click(".vsmod-modpack-editor__settings");
+    const input = find(
+      '.vsmod-modpack-settings input[accept=".json,application/json"]'
+    );
     Object.defineProperty(input, "files", {
       configurable: true,
       value: [
@@ -215,13 +226,23 @@ acceptance("Modpack composer", function (needs) {
       ],
     });
     await triggerEvent(input, "change");
+    await waitUntil(() =>
+      find(".vsmod-modpack-settings [role=status]")?.textContent.includes(
+        "modpack.json"
+      )
+    );
+    await click(".vsmod-modpack-settings__save");
 
-    const model = this.container.lookup("service:composer").model;
-    assert.strictEqual(model.title, manifest.modpackName);
-    assert.strictEqual(model.reply, manifest.modpackDescription);
-    assert.deepEqual(JSON.parse(model.vsmodManifest), manifest);
-    assert
-      .dom(".vsmod-modpack-composer__mods textarea")
-      .hasValue("example@1.2.3");
+    assert.strictEqual(model.title, title);
+    assert.strictEqual(model.reply, reply);
+    assert.deepEqual(JSON.parse(model.vsmodManifest).releases[0], {
+      gameVersion: "1.22.7",
+      modpackVersion: "1.0.0",
+      mods: manifest.mods,
+    });
+    assert.dom(".vsmod-modpack-editor__mods").doesNotExist();
+    await click(".vsmod-modpack-editor__toggle");
+    assert.dom(".vsmod-modpack-editor__mods strong").hasText("example");
+    assert.dom(".vsmod-modpack-editor__mods span").hasText("1.2.3");
   });
 });
