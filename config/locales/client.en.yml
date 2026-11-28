@@ -22,9 +22,13 @@ en:
       daily_email_hint: AI-translated mod introductions, delivered on the site's daily schedule.
       mod_updates: Mod updates
       follow_none: Not favorited
-      follow_silent: Favorite silently
-      follow_notifications: Favorite with site notifications
-      follow_email: Favorite with notifications and email
+      follow_silent: Favorite
+      follow_notifications: Notifications
+      follow_email: Email
+      follow_none_description: Do not favorite this mod or receive update notifications.
+      follow_silent_description: Favorite this mod without update notifications.
+      follow_notifications_description: Favorite this mod and receive site notifications when it updates.
+      follow_email_description: Favorite this mod and receive site notifications and email when it updates.
       updated: Mod updated
       test_email: Test digest email
       send_test: Send test

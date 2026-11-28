@@ -1,7 +1,6 @@
 import { apiInitializer } from "discourse/lib/api";
 import { i18n } from "discourse-i18n";
 import VsmodSubscription from "../components/vsmod-subscription";
-import VsmodEmailTest from "../components/vsmod-test-email-form";
 import VsmodTopic from "../components/vsmod-topic";
 
 export default apiInitializer((api) => {
@@ -10,8 +9,7 @@ export default apiInitializer((api) => {
   }
   api.addTrackedPostProperties("vsmod");
   api.addSaveableUserOption("vsmod_daily_email", { page: "emails" });
-  api.registerPluginHeaderActionComponent("discourse-vsmod", VsmodEmailTest);
-  api.renderInOutlet("after-topic-footer-main-buttons", VsmodSubscription);
+  api.renderInOutlet("after-topic-footer-buttons", VsmodSubscription);
   api.replaceIcon("notification.vsmod_update", "cubes");
   api.addCommunitySectionLink({
     name: "vsmod-library",

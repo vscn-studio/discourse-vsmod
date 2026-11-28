@@ -12,10 +12,10 @@
     "stylelint-config-standard-scss": "^17.0.0"
   },
   "scripts": {
-    "lint:js": "eslint assets/javascripts test/javascripts",
-    "lint:templates": "ember-template-lint assets/javascripts test/javascripts",
+    "lint:js": "eslint assets/javascripts admin/assets/javascripts test/javascripts",
+    "lint:templates": "ember-template-lint assets/javascripts admin/assets/javascripts test/javascripts",
     "lint:css": "stylelint assets/stylesheets/**/*.scss",
-    "lint:format": "prettier --check assets config test/javascripts \"README*.md\" package.json",
+    "lint:format": "prettier --check assets admin config test/javascripts \"README*.md\" package.json",
     "lint": "pnpm lint:js && pnpm lint:templates && pnpm lint:css && pnpm lint:format"
   }
 }

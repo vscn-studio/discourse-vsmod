@@ -6,6 +6,7 @@ import { cancel, later } from "@ember/runloop";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import DModal from "discourse/ui-kit/d-modal";
 import I18n, { i18n } from "discourse-i18n";
 
 export default class VsmodEmailTest extends Component {
@@ -67,25 +68,29 @@ export default class VsmodEmailTest extends Component {
   }
 
   <template>
-    <form class="vsmod-email-test" {{on "submit" this.send}}>
-      <label for="vsmod-test-email">{{i18n "vsmod.test_email"}}</label>
-      <div class="vsmod-email-test__controls">
-        <input
-          id="vsmod-test-email"
-          type="email"
-          required
-          value={{this.email}}
-          {{on "input" this.changeEmail}}
-        />
-        <DButton
-          @type="submit"
-          @label="vsmod.send_test"
-          @isLoading={{this.sending}}
-          @disabled={{this.sending}}
-          class="btn-default"
-        />
-      </div>
-      {{#if this.status}}<p role="status">{{this.status}}</p>{{/if}}
-    </form>
+    <DModal @title={{i18n "vsmod.test_email"}} @closeModal={{@closeModal}}>
+      <:body>
+        <form class="vsmod-email-test" {{on "submit" this.send}}>
+          <label for="vsmod-test-email">{{i18n "vsmod.test_email"}}</label>
+          <div class="vsmod-email-test__controls">
+            <input
+              id="vsmod-test-email"
+              type="email"
+              required
+              value={{this.email}}
+              {{on "input" this.changeEmail}}
+            />
+            <DButton
+              @type="submit"
+              @label="vsmod.send_test"
+              @isLoading={{this.sending}}
+              @disabled={{this.sending}}
+              class="btn-default"
+            />
+          </div>
+          {{#if this.status}}<p role="status">{{this.status}}</p>{{/if}}
+        </form>
+      </:body>
+    </DModal>
   </template>
 }

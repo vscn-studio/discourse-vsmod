@@ -11,6 +11,9 @@ enabled_site_setting :vsmod_enabled
 register_asset "stylesheets/vsmod.scss"
 register_svg_icon "cubes"
 register_svg_icon "far-star"
+register_svg_icon "star"
+register_svg_icon "bell"
+register_svg_icon "envelope"
 
 module ::DiscourseVsmod
   PLUGIN_NAME = "discourse-vsmod"
