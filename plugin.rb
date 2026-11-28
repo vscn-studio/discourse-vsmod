@@ -22,20 +22,24 @@ end
 
 require_relative "lib/discourse_vsmod/engine"
 
-register_topic_custom_field_type("vsmod_modpack", :json, max_length: 1_048_576)
-add_permitted_post_create_param(:vsmod_manifest)
-allow_new_queued_post_payload_attribute(:vsmod_manifest)
-add_permitted_post_update_param(:vsmod_manifest) do |post, value|
-  if value.present? &&
-       (
-         !post.is_first_post? ||
-           !post.topic.custom_fields[DiscourseVsmod::Modpack::FIELD]
-       )
-    raise Discourse::InvalidParameters.new(:vsmod_manifest)
-  end
-end
-
 after_initialize do
+  register_topic_custom_field_type(
+    "vsmod_modpack",
+    :json,
+    max_length: 1_048_576
+  )
+  add_permitted_post_create_param(:vsmod_manifest)
+  allow_new_queued_post_payload_attribute(:vsmod_manifest)
+  add_permitted_post_update_param(:vsmod_manifest) do |post, value|
+    if value.present? &&
+         (
+           !post.is_first_post? ||
+             !post.topic.custom_fields[DiscourseVsmod::Modpack::FIELD]
+         )
+      raise Discourse::InvalidParameters.new(:vsmod_manifest)
+    end
+  end
+
   reloadable_patch { PostRevisor.prepend(DiscourseVsmod::ModpackPostRevisor) }
   on(:before_create_post) do |_post, opts|
     next if opts[:vsmod_manifest].blank?

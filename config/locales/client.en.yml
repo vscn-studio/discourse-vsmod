@@ -33,6 +33,8 @@ en:
         mods_placeholder: "One modId@version per line"
         composer_hint: Use the topic title for the modpack name and the editor below for its description. Importing replaces the current name, description and modpack details.
         download: Download modpack.json
+        one_click_download: One-click download
+        one_click_download_hint: Open this modpack in MVL to confirm import and download. Requires MVL with mvl protocol support.
         contents: Included mods
         version_label: "Version %{version}"
         results:

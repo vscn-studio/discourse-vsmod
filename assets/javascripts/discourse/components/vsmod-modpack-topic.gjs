@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import PostCookedHtml from "discourse/components/post/cooked-html";
-import getURL from "discourse/lib/get-url";
+import getURL, { getAbsoluteURL } from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
 export default class VsmodModpackTopic extends Component {
@@ -20,6 +20,10 @@ export default class VsmodModpackTopic extends Component {
     return getURL(
       `/moddb/modpacks/${this.args.outletArgs.post.topic_id}/download`
     );
+  }
+
+  get installUrl() {
+    return `mvl://modpack/v1/import?url=${encodeURIComponent(getAbsoluteURL(this.downloadUrl))}`;
   }
 
   get authors() {
@@ -48,6 +52,11 @@ export default class VsmodModpackTopic extends Component {
         <a class="btn btn-primary" href={{this.downloadUrl}}>{{i18n
             "vsmod.modpack.download"
           }}</a>
+        <a
+          class="btn btn-default"
+          href={{this.installUrl}}
+          title={{i18n "vsmod.modpack.one_click_download_hint"}}
+        >{{i18n "vsmod.modpack.one_click_download"}}</a>
         {{#if this.manifest.modpackWebsite}}<a
             class="btn btn-default"
             href={{this.manifest.modpackWebsite}}

@@ -32,11 +32,34 @@ module EmailControllerHelper
   end
 end
 
-module DiscourseVsmod
-  PLUGIN_NAME = "discourse-vsmod"
+# Plugin activation runs before Discourse models are available.
+activation = Object.new
+def activation.enabled_site_setting(*)
 end
-
-require File.join(plugin_root, "lib/discourse_vsmod/engine")
+def activation.register_asset(*)
+end
+def activation.register_svg_icon(*)
+end
+def activation.after_initialize(&block)
+  @initializers ||= []
+  @initializers << block
+end
+%i[
+  register_topic_custom_field_type
+  add_permitted_post_create_param
+  add_permitted_post_update_param
+  allow_new_queued_post_payload_attribute
+].each do |method|
+  activation.define_singleton_method(method) do |*|
+    raise "#{method} accessed Discourse models before after_initialize"
+  end
+end
+plugin_path = File.join(plugin_root, "plugin.rb")
+activation.instance_eval(File.read(plugin_path), plugin_path)
+unless activation.instance_variable_get(:@initializers)&.any?
+  raise "Plugin after_initialize was not registered"
+end
+puts "Plugin activation completed before Discourse models were available"
 
 module Discourse
   class Application < Rails::Application
