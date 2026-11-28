@@ -49,7 +49,11 @@ RSpec.describe "Modpack publishing" do
     )
     get "/moddb/modpacks/#{topic.id}/download"
     expect(JSON.parse(response.body)).to include(
-      manifest.slice("mods", "gameVersion", "modpackVersion", "modpackName")
+      manifest.slice("mods", "gameVersion", "modpackVersion", "modpackName").merge(
+        "modpackAuthors" => [user.username],
+        "modpackTags" => [],
+        "modpackSummary" => manifest["modpackDescription"]
+      )
     )
     expect(response.headers["Content-Disposition"]).to include(
       "attachment",

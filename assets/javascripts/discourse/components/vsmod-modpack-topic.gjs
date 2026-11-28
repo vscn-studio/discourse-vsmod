@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import DSegmentedControl from "discourse/components/d-segmented-control";
 import PostCookedHtml from "discourse/components/post/cooked-html";
@@ -30,6 +29,9 @@ export default class VsmodModpackTopic extends Component {
       const manifestUrl = getURL(`${path}/manifest.json${query}`);
       return {
         ...release,
+        downloadCount: Number(
+          this.stats.downloads?.[release.modpackVersion] || 0
+        ),
         contentKey: JSON.stringify([post.topic_id, release]),
         downloadUrl: getURL(`${path}/download.json${query}`),
         installUrl: `mvl://modpack/v1/import?url=${encodeURIComponent(getAbsoluteURL(manifestUrl))}`,
@@ -110,7 +112,7 @@ export default class VsmodModpackTopic extends Component {
                 count=this.stats.replies
               }}</span><span>{{i18n
                 "vsmod.modpack.downloads"
-                count=(get this.stats.downloads this.latest.modpackVersion)
+                count=this.latest.downloadCount
               }}</span><span>{{i18n
                 "vsmod.created_at"
                 date=this.createdAt
@@ -182,7 +184,7 @@ export default class VsmodModpackTopic extends Component {
                         count=release.mods.length
                       }}</span><span>{{i18n
                         "vsmod.modpack.downloads"
-                        count=(get this.stats.downloads release.modpackVersion)
+                        count=release.downloadCount
                       }}</span><span>{{i18n
                         "vsmod.modpack.views"
                         count=this.stats.views

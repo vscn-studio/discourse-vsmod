@@ -53,6 +53,13 @@ module ::DiscourseVsmod
         release.except("iconUploadId", "modConfigs").merge(
           "modpackName" => topic.title,
           "modpackAuthors" => [topic.user&.username].compact,
+          "modpackTags" => topic.tags.map(&:name),
+          "modpackSummary" =>
+            Nokogiri::HTML5
+              .fragment(topic.first_post.cooked)
+              .text
+              .squish
+              .truncate(160),
           "modpackDescription" => topic.first_post.raw,
           "modpackWebsite" => topic.url
         )

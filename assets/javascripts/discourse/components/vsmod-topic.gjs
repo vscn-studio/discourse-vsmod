@@ -4,6 +4,7 @@ import { concat, fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import DSegmentedControl from "discourse/components/d-segmented-control";
 import PostCookedHtml from "discourse/components/post/cooked-html";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import { eq } from "discourse/truth-helpers";
@@ -118,6 +119,13 @@ export default class VsmodTopic extends Component {
     }));
   }
 
+  get tabs() {
+    return [
+      { value: "description", label: i18n("vsmod.description") },
+      { value: "files", label: i18n("vsmod.files") },
+    ];
+  }
+
   @action
   download(release, event) {
     if (!release.upstream_download_url) {
@@ -128,13 +136,8 @@ export default class VsmodTopic extends Component {
   }
 
   @action
-  showDescription() {
-    this.tab = "description";
-  }
-
-  @action
-  showFiles() {
-    this.tab = "files";
+  setTab(tab) {
+    this.tab = tab;
   }
 
   @action
@@ -228,17 +231,12 @@ export default class VsmodTopic extends Component {
         role="group"
         aria-label={{i18n "vsmod.sections"}}
       >
-        <DButton
-          @action={{this.showDescription}}
-          @label="vsmod.description"
-          class={{if (eq this.tab "description") "btn-primary"}}
-          aria-pressed={{eq this.tab "description"}}
-        />
-        <DButton
-          @action={{this.showFiles}}
-          @label="vsmod.files"
-          class={{if (eq this.tab "files") "btn-primary"}}
-          aria-pressed={{eq this.tab "files"}}
+        <DSegmentedControl
+          @name="vsmod-topic-tab"
+          @label="vsmod.sections"
+          @items={{this.tabs}}
+          @value={{this.tab}}
+          @onSelect={{this.setTab}}
         />
       </div>
       {{#if (eq this.tab "description")}}
