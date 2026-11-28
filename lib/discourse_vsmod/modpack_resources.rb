@@ -50,7 +50,7 @@ module ::DiscourseVsmod
 
     def self.export(topic, release)
       result =
-        release.except("iconUploadId", "modConfigs").merge(
+        release.except("iconUploadId", "modConfigs", "autoSync").merge(
           "modpackName" => topic.title,
           "modpackAuthors" => [topic.user&.username].compact,
           "modpackTags" => topic.tags.map(&:name),

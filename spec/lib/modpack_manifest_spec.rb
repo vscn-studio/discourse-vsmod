@@ -18,6 +18,12 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
       ]
     }
   end
+  let(:catalog) do
+    instance_double(
+      DiscourseVsmod::Catalog,
+      all_projects: [{ "modidstrs" => %w[example other] }]
+    )
+  end
 
   it "imports pinned mods and display names while removing local execution settings" do
     input =
@@ -67,7 +73,7 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
     expect(described_class.mods(manifest.slice("mods"))).to eq(
       [{ "modId" => "example", "version" => "1.2.3", "name" => "Example" }]
     )
-    expect(described_class.import(manifest.slice("mods"))).to eq(
+    expect(described_class.import(manifest.slice("mods"), catalog: catalog)).to eq(
       manifest.slice("mods")
     )
   end
@@ -80,7 +86,7 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
           { "path" => "example/settings.json", "url" => "settings.json" }
         ]
       )
-    expect(described_class.import(input)).to eq(
+    expect(described_class.import(input, catalog: catalog)).to eq(
       input.slice(
         "mods",
         "gameVersion",
@@ -102,10 +108,42 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
       ["file:///C:/Modpack/%E5%9B%BE%E6%A0%87%20one.png", "图标 one.png"]
     ].each do |source, expected|
       input = manifest.merge("gameVersion" => nil, "modpackIcon" => source)
-      result = described_class.import(input)
+      result = described_class.import(input, catalog: catalog)
       expect(result["modpackIcon"]).to eq(expected)
       expect(result).not_to have_key("gameVersion")
     end
+  end
+
+  it "removes mod IDs absent from the official catalog during import" do
+    input = manifest.merge(
+      "mods" => [
+        { "modId" => "example", "version" => "1.2.3" },
+        { "modId" => "unlisted", "version" => "2.0.0" }
+      ]
+    )
+    result = described_class.import(input, catalog: catalog)
+    expect(result["mods"]).to eq(
+      [{ "modId" => "example", "version" => "1.2.3" }]
+    )
+    expect(result["removedMods"]).to eq(["unlisted"])
+  end
+
+  it "validates and preserves automatic sync settings in each release" do
+    release = manifest.merge(
+      "autoSync" => {
+        "enabled" => true,
+        "url" => "https://api.example.com/api"
+      }
+    )
+    expect(described_class.normalize(release)["releases"].first["autoSync"]).to eq(
+      "enabled" => true,
+      "url" => "https://api.example.com/api"
+    )
+    expect do
+      described_class.normalize(
+        release.merge("autoSync" => { "enabled" => true, "url" => "http://localhost/api" })
+      )
+    end.to raise_error(described_class::Invalid)
   end
 
   it "roundtrips uploaded and remote resources independently for each release" do

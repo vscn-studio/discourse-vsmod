@@ -239,6 +239,11 @@ RSpec.describe "Modpack publishing" do
     post "/moddb/modpacks/import.json", params: { manifest: manifest.to_json }
     expect(response.status).to eq(403)
     sign_in(user)
+    catalog = instance_double(
+      DiscourseVsmod::Catalog,
+      all_projects: [{ "modidstrs" => ["example"] }]
+    )
+    allow(DiscourseVsmod::Catalog).to receive(:new).and_return(catalog)
     post "/moddb/modpacks/import.json",
          params: {
            manifest:

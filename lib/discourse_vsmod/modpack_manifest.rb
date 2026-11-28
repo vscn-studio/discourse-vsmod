@@ -41,16 +41,28 @@ module ::DiscourseVsmod
             if release.key?("modpackSummary")
               normalized["modpackSummary"] = text(release["modpackSummary"], 1000)
             end
+            normalized["autoSync"] = auto_sync(release["autoSync"]) if
+              release.key?("autoSync")
             normalized
           end
       }
     end
 
-    def self.import(input)
+    def self.import(input, catalog: Catalog.new)
       input = data(input)
-      result = { "mods" => mods(input) }.merge(
-        resources(input, allow_relative: true)
-      )
+      imported_mods = mods(input)
+      known_ids = catalog_ids(catalog)
+      result =
+        {
+          "mods" =>
+            imported_mods.select do |mod|
+              known_ids.include?(mod["modId"].downcase)
+            end
+        }.merge(resources(input, allow_relative: true))
+      removed_mods = imported_mods.filter_map do |mod|
+        mod["modId"] unless known_ids.include?(mod["modId"].downcase)
+      end
+      result["removedMods"] = removed_mods if removed_mods.present?
       %w[gameVersion modpackVersion].each do |key|
         result[key] = text(input[key], 80, required: true) unless input[key].nil?
       end
@@ -58,6 +70,30 @@ module ::DiscourseVsmod
         result["modpackSummary"] = text(input["modpackSummary"], 1000)
       end
       result
+    end
+
+    def self.catalog_ids(catalog)
+      catalog
+        .all_projects
+        .flat_map { |project| Array(project["modidstrs"]) }
+        .map { |id| id.to_s.downcase }
+        .to_set
+    end
+
+    def self.auto_sync(value)
+      raise Invalid unless value.is_a?(Hash)
+      enabled = value["enabled"]
+      raise Invalid unless [true, false].include?(enabled)
+      url = text(value["url"], 2000)
+      if enabled
+        uri = URI.parse(url)
+        unless uri.scheme == "https" && uri.host.present? && uri.userinfo.nil?
+          raise Invalid
+        end
+      end
+      { "enabled" => enabled, "url" => url }
+    rescue URI::InvalidURIError
+      raise Invalid
     end
 
     def self.resources(input, allow_relative: false)

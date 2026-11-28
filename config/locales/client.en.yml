@@ -51,6 +51,9 @@ en:
         details: Modpack details
         import: Import modpack.json
         import_error: Import a modpack.json containing a mod list, up to 1 MB.
+        removed_unknown_mods: "Removed projects not found in the mod catalog: %{mods}"
+        auto_sync: Automatically sync the mod list from an API
+        auto_sync_url: Mod information API URL
         release: Modpack release
         versions: Versions
         add_release: Add version

@@ -19,6 +19,7 @@ export default class VsmodModpackReleaseSettings extends Component {
   @tracked error;
   @tracked importName;
   @tracked dropTarget;
+  @tracked removedMods = [];
 
   constructor() {
     super(...arguments);
@@ -54,6 +55,18 @@ export default class VsmodModpackReleaseSettings extends Component {
     return this.release.iconUploadId || this.release.modpackIcon || "";
   }
 
+  get autoSync() {
+    return this.release.autoSync || { enabled: false, url: "" };
+  }
+
+  get autoSyncDisabled() {
+    return !this.autoSync.enabled;
+  }
+
+  get removedModsText() {
+    return this.removedMods.join(", ");
+  }
+
   get iconOptions() {
     if (
       this.release.modpackIcon &&
@@ -73,6 +86,28 @@ export default class VsmodModpackReleaseSettings extends Component {
   @action
   updateField(name, event) {
     this.release = { ...this.release, [name]: event.target.value };
+  }
+
+  @action
+  updateAutoSyncEnabled(event) {
+    this.release = {
+      ...this.release,
+      autoSync: {
+        ...(this.release.autoSync || {}),
+        enabled: event.target.checked,
+      },
+    };
+  }
+
+  @action
+  updateAutoSyncUrl(event) {
+    this.release = {
+      ...this.release,
+      autoSync: {
+        ...(this.release.autoSync || {}),
+        url: event.target.value,
+      },
+    };
   }
 
   @action
@@ -171,13 +206,18 @@ export default class VsmodModpackReleaseSettings extends Component {
           data: { manifest: await files[0].text() },
         });
         if (!this.isDestroying) {
+          const { removedMods = [], ...importedRelease } = imported;
           const release = { ...this.release };
-          if (Object.hasOwn(imported, "modpackIcon") || imported.iconUploadId) {
+          if (
+            Object.hasOwn(importedRelease, "modpackIcon") ||
+            importedRelease.iconUploadId
+          ) {
             delete release.iconUploadId;
             delete release.modpackIcon;
             delete release.iconUrl;
           }
-          this.release = { ...release, ...imported };
+          this.release = { ...release, ...importedRelease };
+          this.removedMods = removedMods;
           this.importName = files[0].name;
         }
       } else if (kind === "icon") {
@@ -252,7 +292,10 @@ export default class VsmodModpackReleaseSettings extends Component {
       this.error = i18n("vsmod.modpack.missing_resources");
       return;
     }
-    this.args.model.onSave(this.release);
+    this.args.model.onSave({
+      ...this.release,
+      autoSync: this.autoSync,
+    });
     this.args.closeModal();
   }
 
@@ -299,6 +342,27 @@ export default class VsmodModpackReleaseSettings extends Component {
                 value={{this.release.modpackSummary}}
                 {{on "input" (fn this.updateField "modpackSummary")}}
               />
+            </div>
+            <div class="vsmod-modpack-settings__auto-sync">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={{this.autoSync.enabled}}
+                  {{on "change" this.updateAutoSyncEnabled}}
+                />
+                {{i18n "vsmod.modpack.auto_sync"}}
+              </label>
+              <label>
+                <span>{{i18n "vsmod.modpack.auto_sync_url"}}</span>
+                <input
+                  class="d-input"
+                  type="url"
+                  value={{this.autoSync.url}}
+                  placeholder="https://api.example.com/api"
+                  disabled={{this.autoSyncDisabled}}
+                  {{on "input" this.updateAutoSyncUrl}}
+                />
+              </label>
             </div>
             <div
               class="file-uploader no-image vsmod-modpack-settings__manifest-uploader"
@@ -451,6 +515,10 @@ export default class VsmodModpackReleaseSettings extends Component {
         {{#if this.importName}}<p role="status">{{i18n
               "vsmod.modpack.imported"
               name=this.importName
+            }}</p>{{/if}}
+        {{#if this.removedMods.length}}<p role="status">{{i18n
+              "vsmod.modpack.removed_unknown_mods"
+              mods=this.removedModsText
             }}</p>{{/if}}
         {{#if this.error}}<p role="alert">{{this.error}}</p>{{/if}}
       </:body>

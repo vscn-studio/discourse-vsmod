@@ -49,6 +49,9 @@ zh_CN:
         details: 整合包信息
         import: 导入 modpack.json
         import_error: 请导入含模组清单的 modpack.json，大小上限为 1 MB。
+        removed_unknown_mods: "已自动移除模组库中不存在的项目：%{mods}"
+        auto_sync: 自动从 API 同步模组清单
+        auto_sync_url: 模组信息 API 地址
         release: 整合包版本
         versions: 版本
         add_release: 添加版本

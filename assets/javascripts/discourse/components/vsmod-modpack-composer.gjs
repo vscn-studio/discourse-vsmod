@@ -68,6 +68,8 @@ class ModpackEditor extends Component {
           iconUploadId: this.rows[0].release.iconUploadId,
           iconUrl: this.rows[0].release.iconUrl,
           modpackIcon: this.rows[0].release.modpackIcon,
+          modpackSummary: this.rows[0].release.modpackSummary,
+          autoSync: this.rows[0].release.autoSync,
           mods: [],
         },
       },
