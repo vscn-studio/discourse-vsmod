@@ -2,6 +2,7 @@ zh_CN:
   site_settings:
     vsmod_enabled: 启用复古物语模组库（/moddb）。
     vsmod_category_id: 机器人创建模组话题的现有分类；请先设置分类权限。
+    vsmod_modpack_category_id: 发布整合包时默认使用的独立话题分类，请先创建分类并设置发布权限。
     vsmod_bot_username: 创建并同步首帖的现有机器人用户名，默认为 system。
     vsmod_download_cdn_host: 可选的下载加速域名或源地址，例如 cdn.example.com 或 https://cdn.example.com，支持端口。代理官方 /download/ 路由，按文件编号生成链接。既有话题需先同步以补齐文件编号。
     vsmod_download_notice_html: CDN 下载前显示的 HTML 提示，支持段落、列表和链接。留空使用默认提示，显示时会过滤不安全的 HTML。
@@ -17,10 +18,11 @@ zh_CN:
     vsmod_email_max_inactive_days: 停访超过此天数后停止发送日报和更新邮件。-1 沿用 suppress_digest_email_after_days，0 取消此限制。
     vsmod_embedding_batch_size: 每分钟通过 Discourse AI 模型生成的模组向量上限，包含尚未创建话题的项目，消耗所配置服务商的额度。
   vsmod:
-    modpack_invalid: MVL 整合包清单无效。请填写名称、游戏版本、整合包版本和 1–2000 个具有唯一 ID 及固定版本的模组。网站仅支持 HTTP(S) 链接，文件大小上限为 1 MB。
+    modpack_invalid: 整合包清单无效。每个版本需填写游戏版本、整合包版本和 1–2000 个 ID 唯一且版本明确的模组。整合包版本号不能重复，文件大小上限为 1 MB。
     settings:
       vsmod_enabled: 启用模组库
       vsmod_category_id: 模组话题分类
+      vsmod_modpack_category_id: 整合包话题分类
       vsmod_bot_username: 机器人用户名
       vsmod_download_cdn_host: 下载 CDN 域名
       vsmod_download_notice_html: 下载提示 HTML

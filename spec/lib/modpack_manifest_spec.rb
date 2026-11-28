@@ -19,7 +19,7 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
     }
   end
 
-  it "imports and exports MVL fields while removing local configuration" do
+  it "imports only IDs and versions while removing metadata and local configuration" do
     input =
       manifest.merge(
         "command" => "private command",
@@ -27,31 +27,43 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
         "releasePath" => "private path"
       )
     input["mods"].first["pending"] = true
-    normalized = described_class.normalize(input.to_json)
-    expect(normalized["mods"]).to eq(
-      manifest["mods"].map { |mod| mod.except("pending") }
+    expect(described_class.mods(input.to_json)).to eq(
+      [{ "modId" => "example", "version" => "1.2.3" }]
     )
-    expect(normalized.keys).not_to include(
-      "command",
-      "mainAssembly",
-      "releasePath"
+    normalized = described_class.normalize(input.to_json)
+    expect(normalized).to eq(
+      "releases" => [
+        {
+          "gameVersion" => "1.22.7",
+          "modpackVersion" => "1.0.0",
+          "mods" => [{ "modId" => "example", "version" => "1.2.3" }]
+        }
+      ]
     )
     expect(described_class.normalize(normalized.to_json)).to eq(normalized)
   end
 
-  it "preserves MVL localized names, summaries and descriptions" do
-    input =
+  it "stores independent releases and rejects repeated modpack versions" do
+    second =
       manifest.merge(
-        "modpackName[zh-CN]" => "示例整合包",
-        "modpackSummary[en]" => "Example summary",
-        "modpackDescription[zh_CN]" => "示例描述"
+        "modpackVersion" => "2.0.0",
+        "mods" => [{ "modId" => "other", "version" => "3.0" }]
       )
-    expect(described_class.normalize(input)).to include(
-      input.slice(
-        "modpackName[zh-CN]",
-        "modpackSummary[en]",
-        "modpackDescription[zh_CN]"
-      )
+    result = described_class.normalize("releases" => [second, manifest])
+    expect(result["releases"].map { |row| row["modpackVersion"] }).to eq(
+      %w[2.0.0 1.0.0]
+    )
+    expect(result["releases"].map { |row| row["mods"].first["modId"] }).to eq(
+      %w[other example]
+    )
+    expect {
+      described_class.normalize("releases" => [manifest, manifest])
+    }.to raise_error(described_class::Invalid)
+  end
+
+  it "accepts mod-list-only files without release metadata" do
+    expect(described_class.mods(manifest.slice("mods"))).to eq(
+      [{ "modId" => "example", "version" => "1.2.3" }]
     )
   end
 
@@ -69,8 +81,9 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
       manifest.except("mods"),
       manifest.merge("mods" => []),
       manifest.merge("gameVersion" => ""),
-      manifest.merge("modpackName" => []),
-      manifest.merge("modpackAuthors" => "Author"),
+      manifest.merge("modpackVersion" => ""),
+      { "releases" => [] },
+      { "releases" => [nil] },
       " " * (described_class::MAX_BYTES + 1)
     ]
     inputs.each do |input|
@@ -91,25 +104,6 @@ RSpec.describe DiscourseVsmod::ModpackManifest, vsmod_unit: true do
         described_class.normalize(manifest.merge("mods" => [mod]))
       }.to raise_error(described_class::Invalid)
     end
-  end
-
-  it "permits only public HTTP(S) website links without credentials" do
-    %w[
-      javascript:alert(1)
-      //example.com
-      https://user:secret@example.com
-    ].each do |url|
-      expect {
-        described_class.normalize(manifest.merge("modpackWebsite" => url))
-      }.to raise_error(described_class::Invalid)
-    end
-    expect(
-      described_class.normalize(
-        manifest.merge("modpackWebsite" => "https://example.com/pack")
-      )[
-        "modpackWebsite"
-      ]
-    ).to eq("https://example.com/pack")
   end
 
   it "leaves omitted update metadata out of ordinary post revisions" do

@@ -22,21 +22,27 @@ zh_CN:
         publish: 发布整合包
         details: 整合包信息
         import: 导入 modpack.json
-        import_error: 请导入有效的 MVL modpack.json 文件，大小上限为 1 MB。
+        import_error: 请导入含模组清单的 modpack.json，大小上限为 1 MB。
+        release: 整合包版本
+        versions: 版本
+        add_release: 添加版本
+        remove_release: 移除此版本
+        search_mods: 搜索模组名称或 ID
+        choose_version: 选择模组版本
+        add_mod: 添加
+        remove_mod: "移除 %{id}"
+        loading_versions: 正在加载版本…
+        loading_mods: 正在加载模组…
+        retry_mods: 重新加载模组信息
+        importing: 正在导入…
+        imported: "已导入 %{name}"
         gameVersion: 游戏版本
         modpackVersion: 整合包版本
-        modpackAuthors: 作者（逗号分隔）
-        modpackTags: 标签（逗号分隔）
-        modpackSummary: 简介
-        modpackWebsite: 网站
-        mods: 模组及版本
-        mods_placeholder: 每行填写一个 modId@版本号
-        composer_hint: 话题标题即整合包名称，下方编辑器填写整合包描述。导入将替换当前名称、描述和整合包信息。
+        composer_hint: 标题填写整合包名称，正文填写介绍。每行一个版本，导入仅替换该行模组。编辑首帖可添加版本，首行为最新版。
         download: 下载 modpack.json
         one_click_download: 一键下载
         one_click_download_hint: 在 MVL 中确认导入并下载整合包，需要安装支持 mvl 协议的 MVL。
         contents: 包含的模组
-        version_label: "版本 %{version}"
         results:
           other: "%{count} 个整合包"
         mods_count:

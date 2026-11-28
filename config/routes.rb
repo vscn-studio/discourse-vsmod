@@ -8,6 +8,19 @@ DiscourseVsmod::Engine.routes.draw do
   get "/authors" => "catalog#authors"
   get "/modpacks" => "modpacks#index"
   post "/modpacks/import" => "modpacks#import"
+  get "/modpacks/mods" => "modpacks#mods"
+  get "/modpacks/mods/:asset_id/releases" => "modpacks#releases",
+      :constraints => {
+        asset_id: /\d+/
+      }
+  get "/modpacks/:topic_id/manifest" => "modpacks#manifest",
+      :constraints => {
+        topic_id: /\d+/
+      }
+  get "/modpacks/:topic_id/contents" => "modpacks#contents",
+      :constraints => {
+        topic_id: /\d+/
+      }
   get "/modpacks/:topic_id/download" => "modpacks#download",
       :constraints => {
         topic_id: /\d+/

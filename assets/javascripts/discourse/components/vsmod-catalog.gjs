@@ -78,17 +78,10 @@ export default class VsmodCatalog extends Component {
       action: CREATE_TOPIC,
       draftKey: this.composer.topicDraftKey,
       draftSequence: 0,
-      categoryId: Number(this.siteSettings.vsmod_category_id) || undefined,
+      categoryId:
+        Number(this.siteSettings.vsmod_modpack_category_id) || undefined,
       vsmod_manifest: JSON.stringify({
-        mods: [],
-        modpackName: "",
-        gameVersion: "",
-        modpackVersion: "1.0.0",
-        modpackAuthors: [this.currentUser.username],
-        modpackTags: [],
-        modpackSummary: "",
-        modpackDescription: "",
-        modpackWebsite: "",
+        releases: [{ gameVersion: "", modpackVersion: "1.0.0", mods: [] }],
       }),
     });
   }

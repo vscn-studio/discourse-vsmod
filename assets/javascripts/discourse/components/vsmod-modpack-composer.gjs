@@ -1,12 +1,108 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { array, fn } from "@ember/helper";
 import { action } from "@ember/object";
-import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
+import VsmodModpackReleaseEditor from "./vsmod-modpack-release-editor";
+
+class ModpackEditor extends Component {
+  @tracked expanded = true;
+  @tracked rows;
+  nextId = 0;
+
+  constructor() {
+    super(...arguments);
+    const manifest = JSON.parse(this.args.model.vsmodManifest);
+    this.rows = (manifest.releases || [manifest]).map((release) => ({
+      id: this.nextId++,
+      release,
+    }));
+  }
+
+  save() {
+    this.args.model.set(
+      "vsmodManifest",
+      JSON.stringify({ releases: this.rows.map((row) => row.release) })
+    );
+  }
+
+  get onlyRelease() {
+    return this.rows.length === 1;
+  }
+
+  @action
+  toggleDetails() {
+    this.expanded = !this.expanded;
+  }
+
+  @action
+  updateRelease(id, release) {
+    this.rows = this.rows.map((row) => (row.id === id ? { id, release } : row));
+    this.save();
+  }
+
+  @action
+  addRelease() {
+    this.expanded = true;
+    this.rows = [
+      {
+        id: this.nextId++,
+        release: {
+          gameVersion: this.rows[0].release.gameVersion,
+          modpackVersion: "",
+          mods: [],
+        },
+      },
+      ...this.rows,
+    ];
+    this.save();
+  }
+
+  @action
+  removeRelease(id) {
+    if (this.onlyRelease) {
+      return;
+    }
+    this.rows = this.rows.filter((row) => row.id !== id);
+    this.save();
+  }
+
+  <template>
+    <section class="vsmod-modpack-composer">
+      <div class="vsmod-modpack-composer__toolbar">
+        <DButton
+          @action={{this.toggleDetails}}
+          @label="vsmod.modpack.details"
+          @icon={{if this.expanded "chevron-up" "chevron-down"}}
+          @ariaExpanded={{this.expanded}}
+          @ariaControls="vsmod-modpack-fields"
+          class="btn-flat"
+        />
+        <DButton
+          @action={{this.addRelease}}
+          @label="vsmod.modpack.add_release"
+          @icon="plus"
+        />
+      </div>
+      {{#if this.expanded}}
+        <div id="vsmod-modpack-fields" class="vsmod-modpack-composer__fields">
+          {{#each this.rows key="id" as |row|}}
+            <VsmodModpackReleaseEditor
+              @release={{row.release}}
+              @onChange={{fn this.updateRelease row.id}}
+              @onRemove={{fn this.removeRelease row.id}}
+              @onlyRelease={{this.onlyRelease}}
+            />
+          {{/each}}
+        </div>
+        <p class="vsmod-modpack-composer__hint">{{i18n
+            "vsmod.modpack.composer_hint"
+          }}</p>
+      {{/if}}
+    </section>
+  </template>
+}
 
 export default class VsmodModpackComposer extends Component {
   static shouldRender(args) {
@@ -16,157 +112,9 @@ export default class VsmodModpackComposer extends Component {
     );
   }
 
-  @tracked importing = false;
-  @tracked error;
-  @tracked expanded = true;
-
-  @action
-  toggleDetails() {
-    this.expanded = !this.expanded;
-  }
-
-  get model() {
-    return this.args.outletArgs.model;
-  }
-
-  get manifest() {
-    return JSON.parse(this.model.vsmodManifest);
-  }
-
-  get fields() {
-    const manifest = this.manifest;
-    return [
-      "gameVersion",
-      "modpackVersion",
-      "modpackAuthors",
-      "modpackTags",
-      "modpackSummary",
-      "modpackWebsite",
-    ].map((name) => ({
-      name,
-      label: i18n(`vsmod.modpack.${name}`),
-      value: Array.isArray(manifest[name])
-        ? manifest[name].join(", ")
-        : manifest[name],
-    }));
-  }
-
-  get modsText() {
-    return this.manifest.mods
-      .map((mod) => `${mod.modId}@${mod.version}`)
-      .join("\n");
-  }
-
-  @action
-  updateField(name, event) {
-    const manifest = this.manifest;
-    const value = event.target.value;
-    manifest[name] =
-      name === "modpackAuthors" || name === "modpackTags"
-        ? value
-            .split(/[,，]/)
-            .map((entry) => entry.trim())
-            .filter(Boolean)
-        : value;
-    this.model.set("vsmodManifest", JSON.stringify(manifest));
-  }
-
-  @action
-  updateMods(event) {
-    const manifest = this.manifest;
-    const previous = new Map(manifest.mods.map((mod) => [mod.modId, mod]));
-    manifest.mods = event.target.value
-      .split("\n")
-      .filter((line) => line.trim())
-      .map((line) => {
-        const separator = line.lastIndexOf("@");
-        const modId =
-          separator < 0 ? line.trim() : line.slice(0, separator).trim();
-        return {
-          ...previous.get(modId),
-          modId,
-          version: separator < 0 ? "" : line.slice(separator + 1).trim(),
-        };
-      });
-    this.model.set("vsmodManifest", JSON.stringify(manifest));
-  }
-
-  @action
-  async importFile(event) {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    this.error = null;
-    if (file.size > 1048576) {
-      this.error = i18n("vsmod.modpack.import_error");
-      return;
-    }
-    this.importing = true;
-    try {
-      const result = await ajax("/moddb/modpacks/import.json", {
-        type: "POST",
-        data: { manifest: await file.text() },
-      });
-      this.model.setProperties({
-        vsmodManifest: JSON.stringify(result.manifest),
-        title: result.manifest.modpackName,
-        reply: result.manifest.modpackDescription,
-      });
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.importing = false;
-      event.target.value = "";
-    }
-  }
-
   <template>
-    <section class="vsmod-modpack-composer">
-      <DButton
-        @action={{this.toggleDetails}}
-        @label="vsmod.modpack.details"
-        @icon={{if this.expanded "chevron-up" "chevron-down"}}
-        class="btn-flat"
-        aria-expanded={{this.expanded}}
-        aria-controls="vsmod-modpack-fields"
-      />
-      {{#if this.expanded}}
-        <div id="vsmod-modpack-fields" class="vsmod-modpack-composer__fields">
-          <label class="vsmod-modpack-composer__import">
-            <span>{{i18n "vsmod.modpack.import"}}</span>
-            <input
-              type="file"
-              accept=".json,application/json"
-              disabled={{this.importing}}
-              {{on "change" this.importFile}}
-            />
-          </label>
-          {{#each this.fields key="name" as |field|}}
-            <label>
-              <span>{{field.label}}</span>
-              <input
-                type="text"
-                value={{field.value}}
-                {{on "change" (fn this.updateField field.name)}}
-              />
-            </label>
-          {{/each}}
-          <label class="vsmod-modpack-composer__mods">
-            <span>{{i18n "vsmod.modpack.mods"}}</span>
-            <textarea
-              rows="3"
-              value={{this.modsText}}
-              placeholder={{i18n "vsmod.modpack.mods_placeholder"}}
-              {{on "change" this.updateMods}}
-            ></textarea>
-          </label>
-        </div>
-        <p class="vsmod-modpack-composer__hint">{{i18n
-            "vsmod.modpack.composer_hint"
-          }}</p>
-      {{/if}}
-      {{#if this.error}}<p role="alert">{{this.error}}</p>{{/if}}
-    </section>
+    {{#each (array @outletArgs.model) key="@identity" as |model|}}
+      <ModpackEditor @model={{model}} />
+    {{/each}}
   </template>
 }

@@ -5,6 +5,7 @@ require "rails_helper"
 RSpec.describe "Modpack publishing" do
   fab!(:user)
   fab!(:category)
+  fab!(:modpack_category, :category)
   let(:manifest) do
     {
       "modpackName" => "Example modpack",
@@ -19,6 +20,7 @@ RSpec.describe "Modpack publishing" do
   before do
     SiteSetting.vsmod_enabled = true
     SiteSetting.vsmod_category_id = category.id
+    SiteSetting.vsmod_modpack_category_id = modpack_category.id
   end
 
   def publish
@@ -26,7 +28,7 @@ RSpec.describe "Modpack publishing" do
          params: {
            title: manifest["modpackName"],
            raw: manifest["modpackDescription"],
-           category: category.id,
+           category: modpack_category.id,
            vsmod_manifest: manifest.to_json
          }
     expect(response.status).to eq(200)
@@ -37,16 +39,23 @@ RSpec.describe "Modpack publishing" do
     sign_in(user)
     topic = publish
     expect(topic.user_id).to eq(user.id)
-    expect(topic.custom_fields["vsmod_modpack"]["mods"]).to eq(manifest["mods"])
+    expect(topic.category_id).to eq(modpack_category.id)
+    expect(
+      topic.custom_fields["vsmod_modpack"]["releases"].first["mods"]
+    ).to eq(manifest["mods"])
     get "/moddb/modpacks.json"
     expect(response.parsed_body["items"].first["topic_url"]).to eq(
       topic.relative_url
     )
     get "/moddb/modpacks/#{topic.id}/download"
-    expect(JSON.parse(response.body)).to include(manifest)
+    expect(JSON.parse(response.body)).to eq(manifest.slice("mods"))
+    expect(response.headers["Content-Disposition"]).to include(
+      "attachment",
+      "modpack.json"
+    )
   end
 
-  it "uses the edited title and description when exporting" do
+  it "adds a release through editing and downloads each pinned list independently" do
     sign_in(user)
     topic = publish
     put "/posts/#{topic.first_post.id}.json",
@@ -54,16 +63,31 @@ RSpec.describe "Modpack publishing" do
           title: "Renamed example modpack",
           post: {
             raw: "Updated description for the example modpack.",
-            vsmod_manifest: manifest.merge("modpackVersion" => "2.0.0").to_json
+            vsmod_manifest: {
+              "releases" => [
+                manifest.merge(
+                  "modpackVersion" => "2.0.0",
+                  "mods" => [{ "modId" => "other", "version" => "4.0" }]
+                ),
+                manifest
+              ]
+            }.to_json
           }
         }
     expect(response.status).to eq(200)
-    get "/moddb/modpacks/#{topic.id}/download"
+    get "/moddb/modpacks/#{topic.id}/manifest.json?version=2.0.0"
     expect(JSON.parse(response.body)).to include(
       "modpackName" => "Renamed example modpack",
-      "modpackVersion" => "2.0.0",
-      "modpackDescription" => "Updated description for the example modpack."
+      "modpackVersion" => "2.0.0"
     )
+    get "/moddb/modpacks/#{topic.id}/download.json?version=1.0.0"
+    expect(JSON.parse(response.body)).to eq(manifest.slice("mods"))
+    get "/moddb/modpacks/#{topic.id}/download.json?version=2.0.0"
+    expect(JSON.parse(response.body)).to eq(
+      "mods" => [{ "modId" => "other", "version" => "4.0" }]
+    )
+    get "/moddb/modpacks/#{topic.id}/download.json?version=missing"
+    expect(response.status).to eq(404)
   end
 
   it "does not create a topic for an invalid manifest" do
@@ -73,7 +97,7 @@ RSpec.describe "Modpack publishing" do
            params: {
              title: manifest["modpackName"],
              raw: manifest["modpackDescription"],
-             category: category.id,
+             category: modpack_category.id,
              vsmod_manifest: manifest.merge("mods" => []).to_json
            }
     end.not_to change(Topic, :count)
@@ -93,8 +117,45 @@ RSpec.describe "Modpack publishing" do
              ).to_json
          }
     expect(response.status).to eq(200)
-    expect(response.parsed_body["manifest"]).not_to have_key("releasePath")
-    expect(response.parsed_body["manifest"]).not_to have_key("command")
+    expect(response.parsed_body).to eq(manifest.slice("mods"))
+  end
+
+  it "searches official names and IDs and returns pinned versions for the selected project" do
+    project =
+      JSON.parse(
+        File.read(File.expand_path("../fixtures/project.json", __dir__))
+      )
+    catalog = instance_double(DiscourseVsmod::Catalog)
+    allow(DiscourseVsmod::Catalog).to receive(:new).and_return(catalog)
+    allow(catalog).to receive(:all_projects).and_return([project])
+    allow(catalog).to receive(:find_asset).with(12_034).and_return(project)
+    allow(DiscourseVsmod::Cache).to receive(:fetch).and_return(
+      "data" => project
+    )
+
+    get "/moddb/modpacks/mods.json", params: { q: "exampletools" }
+    expect(response.status).to eq(403)
+    sign_in(user)
+    get "/moddb/modpacks/mods.json", params: { q: "EXAMPLETOOLS" }
+    expect(response.parsed_body["mods"]).to eq(
+      [project.slice("assetid", "name")]
+    )
+    get "/moddb/modpacks/mods/12034/releases.json"
+    expect(response.status).to eq(200)
+    expect(response.parsed_body["releases"]).to eq(
+      [
+        {
+          "modId" => "example",
+          "version" => "2.0.0-rc.1",
+          "gameVersions" => ["1.21.0"]
+        },
+        {
+          "modId" => "exampletools",
+          "version" => "1.0.0",
+          "gameVersions" => ["1.20.0"]
+        }
+      ]
+    )
   end
 
   it "hides unlisted and hidden topics from lists and downloads" do
@@ -116,15 +177,15 @@ RSpec.describe "Modpack publishing" do
   it "hides restricted and deleted modpacks from lists and downloads" do
     sign_in(user)
     topic = publish
-    category.set_permissions(staff: :full)
-    category.save!
+    modpack_category.set_permissions(staff: :full)
+    modpack_category.save!
     get "/moddb/modpacks.json"
     expect(response.parsed_body["items"]).to be_empty
     get "/moddb/modpacks/#{topic.id}/download"
     expect(response.status).to eq(404)
 
-    category.set_permissions(everyone: :full)
-    category.save!
+    modpack_category.set_permissions(everyone: :full)
+    modpack_category.save!
     topic.trash!
     get "/moddb/modpacks.json"
     expect(response.parsed_body["items"]).to be_empty
@@ -139,7 +200,7 @@ RSpec.describe "Modpack publishing" do
          params: {
            title: manifest["modpackName"],
            raw: manifest["modpackDescription"],
-           category: category.id,
+           category: modpack_category.id,
            vsmod_manifest: manifest.merge("modpackName" => "").to_json
          }
     expect(response.status).to eq(200)
@@ -150,7 +211,9 @@ RSpec.describe "Modpack publishing" do
     expect(result.success?).to eq(true)
     topic = result.created_post.topic
     expect(topic.user_id).to eq(user.id)
-    expect(topic.custom_fields["vsmod_modpack"]).to include(manifest)
+    expect(topic.custom_fields["vsmod_modpack"]).to eq(
+      DiscourseVsmod::ModpackManifest.normalize(manifest)
+    )
   end
 
   it "keeps the previous manifest and body when an edit contains invalid metadata" do
@@ -166,7 +229,7 @@ RSpec.describe "Modpack publishing" do
     expect(response.status).to eq(400)
     expect(topic.first_post.reload.raw).to eq(manifest["modpackDescription"])
     get "/moddb/modpacks/#{topic.id}/download"
-    expect(JSON.parse(response.body)).to include(manifest)
+    expect(JSON.parse(response.body)).to eq(manifest.slice("mods"))
   end
 
   it "validates metadata before a new topic enters the review queue" do
@@ -177,7 +240,7 @@ RSpec.describe "Modpack publishing" do
            params: {
              title: manifest["modpackName"],
              raw: manifest["modpackDescription"],
-             category: category.id,
+             category: modpack_category.id,
              vsmod_manifest: manifest.merge("mods" => []).to_json
            }
     end.not_to change(ReviewableQueuedPost, :count)
@@ -195,14 +258,14 @@ RSpec.describe "Modpack publishing" do
           }
         }
     expect(response.status).to eq(403)
-    category.set_permissions(everyone: :readonly, staff: :full)
-    category.save!
+    modpack_category.set_permissions(everyone: :readonly, staff: :full)
+    modpack_category.save!
     expect do
       post "/posts.json",
            params: {
              title: "Another example modpack",
              raw: manifest["modpackDescription"],
-             category: category.id,
+             category: modpack_category.id,
              vsmod_manifest: manifest.to_json
            }
     end.not_to change(Topic, :count)

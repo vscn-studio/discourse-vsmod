@@ -8,6 +8,10 @@ vsmod:
     client: true
   vsmod_bot_username:
     default: system
+  vsmod_modpack_category_id:
+    type: category
+    default: ""
+    client: true
   vsmod_download_cdn_host:
     default: ""
   vsmod_download_notice_html:

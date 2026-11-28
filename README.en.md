@@ -22,9 +22,9 @@ Bring official Vintage Story mod cards, bot-authored introductions, and local di
 
 ## Modpacks
 
-Select Modpacks and click Publish modpack on the right. Use the topic title for the modpack name and the native editor for its description. The form above the editor accepts the game version, modpack version, authors, tags, summary, and a list containing one `modId@version` per line. Importing an MVL `modpack.json` fills these fields and replaces the current name, description, and metadata.
+Select a separate Modpack topic category in the plugin settings. Select Modpacks and click Publish modpack. Use the title for the name and the body for the introduction. Each form row represents one release with a game version, modpack version, and mod list. Search for a mod, choose its version, and add it as a removable `modId@version` tag. Each row accepts its own `modpack.json` import, which replaces that row's mod list.
 
-Modpacks are published as the current user, default to the plugin's configured topic category, and follow Discourse category permissions, moderation, and editing rules. Cards support keyword search and open their discussion topics. Edit the first post to update the pack, and download its pinned mod list as `modpack.json` from the topic. Import and export retain modpack metadata and the mod list while filtering local launch commands, paths, and installation state.
+Publishing follows Discourse identity, category permissions, moderation, and editing rules. Edit the first post and add a version to publish updates. The first row is the latest release, and earlier releases remain downloadable. Topic tabs show the introduction and releases, each with an expandable list of mod cards. Downloaded `modpack.json` files contain only the `mods` list. One-click download uses the MVL protocol and a dedicated endpoint supplying the name, game version, and modpack version.
 
 ## Requirements
 

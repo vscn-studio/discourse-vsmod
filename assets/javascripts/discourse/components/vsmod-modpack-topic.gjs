@@ -1,7 +1,13 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { fn } from "@ember/helper";
+import { action } from "@ember/object";
 import PostCookedHtml from "discourse/components/post/cooked-html";
 import getURL, { getAbsoluteURL } from "discourse/lib/get-url";
+import { eq } from "discourse/truth-helpers";
+import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
+import VsmodModpackContents from "./vsmod-modpack-contents";
 
 export default class VsmodModpackTopic extends Component {
   static shouldRender(args) {
@@ -12,72 +18,123 @@ export default class VsmodModpackTopic extends Component {
     );
   }
 
-  get manifest() {
-    return this.args.outletArgs.post.vsmod_modpack;
+  @tracked tab = "description";
+
+  get releases() {
+    const post = this.args.outletArgs.post;
+    const manifest = post.vsmod_modpack;
+    return (manifest.releases || [manifest]).map((release) => {
+      const path = `/moddb/modpacks/${post.topic_id}`;
+      const query = `?version=${encodeURIComponent(release.modpackVersion)}`;
+      const manifestUrl = getURL(`${path}/manifest.json${query}`);
+      return {
+        ...release,
+        contentKey: JSON.stringify([post.topic_id, release]),
+        downloadUrl: getURL(`${path}/download.json${query}`),
+        installUrl: `mvl://modpack/v1/import?url=${encodeURIComponent(getAbsoluteURL(manifestUrl))}`,
+      };
+    });
   }
 
-  get downloadUrl() {
-    return getURL(
-      `/moddb/modpacks/${this.args.outletArgs.post.topic_id}/download`
-    );
+  get latest() {
+    return this.releases[0];
   }
 
-  get installUrl() {
-    return `mvl://modpack/v1/import?url=${encodeURIComponent(getAbsoluteURL(this.downloadUrl))}`;
-  }
-
-  get authors() {
-    return this.manifest.modpackAuthors.join(", ");
+  @action
+  setTab(tab) {
+    this.tab = tab;
   }
 
   <template>
-    <div class="vsmod-modpack-topic">
-      <header class="vsmod-modpack-topic__header">
-        <div class="vsmod-modpack-topic__meta">
-          <span>{{i18n
-              "vsmod.modpack.version_label"
-              version=this.manifest.modpackVersion
-            }}</span>
-          <span>{{i18n "vsmod.game_version"}}
-            {{this.manifest.gameVersion}}</span>
-          <span>{{i18n
-              "vsmod.modpack.mods_count"
-              count=this.manifest.mods.length
-            }}</span>
-          {{#if this.authors}}<span>{{i18n
-                "vsmod.by_author"
-                author=this.authors
-              }}</span>{{/if}}
+    <div class="vsmod-topic vsmod-modpack-topic">
+      <div class="vsmod-topic__meta">
+        <div class="vsmod-topic__details">
+          <dl class="vsmod-topic__fields">
+            <div class="vsmod-topic__field"><dt>{{i18n "vsmod.author"}}</dt><dd
+              >{{@outletArgs.post.username}}</dd></div>
+            <div class="vsmod-topic__field"><dt>{{i18n
+                  "vsmod.modpack.modpackVersion"
+                }}</dt><dd>{{this.latest.modpackVersion}}</dd></div>
+            <div class="vsmod-topic__field"><dt>{{i18n
+                  "vsmod.modpack.gameVersion"
+                }}</dt><dd>{{this.latest.gameVersion}}</dd></div>
+          </dl>
+          <div class="vsmod-topic__stats"><span>{{i18n
+                "vsmod.modpack.mods_count"
+                count=this.latest.mods.length
+              }}</span></div>
+          <div class="vsmod-release__actions">
+            <a
+              class="btn btn-primary raw-link"
+              href={{this.latest.downloadUrl}}
+              download="modpack.json"
+            >{{i18n "vsmod.modpack.download"}}</a>
+            <a
+              class="btn btn-default"
+              href={{this.latest.installUrl}}
+              title={{i18n "vsmod.modpack.one_click_download_hint"}}
+            >{{i18n "vsmod.modpack.one_click_download"}}</a>
+          </div>
         </div>
-        <a class="btn btn-primary" href={{this.downloadUrl}}>{{i18n
-            "vsmod.modpack.download"
-          }}</a>
-        <a
-          class="btn btn-default"
-          href={{this.installUrl}}
-          title={{i18n "vsmod.modpack.one_click_download_hint"}}
-        >{{i18n "vsmod.modpack.one_click_download"}}</a>
-        {{#if this.manifest.modpackWebsite}}<a
-            class="btn btn-default"
-            href={{this.manifest.modpackWebsite}}
-            target="_blank"
-            rel="noopener noreferrer"
-          >{{i18n "vsmod.modpack.modpackWebsite"}}</a>{{/if}}
-      </header>
-      <PostCookedHtml
-        @post={{@outletArgs.post}}
-        @cooked={{@outletArgs.post.cooked}}
-        @decoratorState={{@outletArgs.decoratorState}}
-      />
-      <details class="vsmod-modpack-topic__mods">
-        <summary>{{i18n "vsmod.modpack.contents"}}</summary>
-        <ul>{{#each this.manifest.mods key="modId" as |mod|}}<li><span>{{if
-                  mod.name
-                  mod.name
-                  mod.modId
-                }}</span><code
-              >{{mod.modId}}@{{mod.version}}</code></li>{{/each}}</ul>
-      </details>
+      </div>
+      <div
+        class="vsmod-topic__tabs"
+        role="group"
+        aria-label={{i18n "vsmod.sections"}}
+      >
+        <DButton
+          @label="vsmod.description"
+          @action={{fn this.setTab "description"}}
+          @ariaPressed={{eq this.tab "description"}}
+          class={{if (eq this.tab "description") "btn-primary"}}
+        />
+        <DButton
+          @label="vsmod.modpack.versions"
+          @action={{fn this.setTab "versions"}}
+          @ariaPressed={{eq this.tab "versions"}}
+          class={{if (eq this.tab "versions") "btn-primary"}}
+        />
+      </div>
+      {{#if (eq this.tab "description")}}
+        <div class="vsmod-topic__description">
+          <PostCookedHtml
+            @post={{@outletArgs.post}}
+            @cooked={{@outletArgs.post.cooked}}
+            @decoratorState={{@outletArgs.decoratorState}}
+          />
+        </div>
+      {{else}}
+        <div class="vsmod-topic__releases">
+          {{#each this.releases key="contentKey" as |release|}}
+            <section class="vsmod-release">
+              <div class="vsmod-release__info">
+                <h3 class="vsmod-release__title"><span
+                    class="vsmod-release__version"
+                  >{{release.modpackVersion}}</span></h3>
+                <div class="vsmod-release__compatibility"><span>{{i18n
+                      "vsmod.game_version"
+                    }}</span><span>{{release.gameVersion}}</span></div>
+              </div>
+              <div class="vsmod-release__actions">
+                <a
+                  class="btn btn-primary raw-link"
+                  href={{release.downloadUrl}}
+                  download="modpack.json"
+                >{{i18n "vsmod.modpack.download"}}</a>
+                <a
+                  class="btn btn-default"
+                  href={{release.installUrl}}
+                  title={{i18n "vsmod.modpack.one_click_download_hint"}}
+                >{{i18n "vsmod.modpack.one_click_download"}}</a>
+              </div>
+              <VsmodModpackContents
+                @release={{release}}
+                @topicId={{@outletArgs.post.topic_id}}
+              />
+            </section>
+          {{/each}}
+        </div>
+      {{/if}}
     </div>
   </template>
 }

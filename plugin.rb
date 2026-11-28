@@ -58,11 +58,7 @@ after_initialize do
       end
       topic.custom_fields[
         DiscourseVsmod::Modpack::FIELD
-      ] = DiscourseVsmod::Modpack.parse(
-        creator.opts[:vsmod_manifest],
-        title: topic.title,
-        description: creator.opts[:raw]
-      )
+      ] = DiscourseVsmod::Modpack.parse(creator.opts[:vsmod_manifest])
     end
   end
 

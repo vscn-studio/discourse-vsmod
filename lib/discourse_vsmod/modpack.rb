@@ -3,25 +3,67 @@
 module ::DiscourseVsmod
   class Modpack
     FIELD = "vsmod_modpack"
-    def self.parse(input, title: nil, description: nil)
+    def self.parse(input)
       unless input.is_a?(String) && input.bytesize <= ModpackManifest::MAX_BYTES
         raise ModpackManifest::Invalid
       end
       data = JSON.parse(input)
       raise ModpackManifest::Invalid unless data.is_a?(Hash)
-      data["modpackName"] = title if title
-      data["modpackDescription"] = description if description
       ModpackManifest.normalize(data)
     rescue ModpackManifest::Invalid, JSON::ParserError
       raise Discourse::InvalidParameters.new(I18n.t("vsmod.modpack_invalid"))
     end
 
     def self.manifest(topic)
-      data = topic.custom_fields[FIELD]&.deep_dup
+      data = topic.custom_fields[FIELD]
       return unless data
-      data["modpackName"] = topic.title
-      data["modpackDescription"] = topic.first_post.raw
-      data
+      ModpackManifest.normalize(data)
+    end
+
+    def self.release(topic, version)
+      releases = manifest(topic).fetch("releases")
+      selected =
+        (
+          if version.blank?
+            releases.first
+          else
+            releases.find { |row| row["modpackVersion"] == version }
+          end
+        )
+      selected || raise(Discourse::NotFound)
+    end
+
+    def self.contents(release, user)
+      projects = {}
+      Catalog.new.all_projects.each do |project|
+        Array(project["modidstrs"]).each do |id|
+          projects[id.downcase] = project
+        end
+      end
+      rows =
+        release
+          .fetch("mods")
+          .map do |mod|
+            project = projects[mod["modId"].downcase] || {}
+            project.merge(mod)
+          end
+      locale = AiMetadata.locale_for(user)
+      translations = AiMetadata.lookup(rows, locale)
+      rows.map do |row|
+        translated, missing = AiMetadata.cached(row, translations)
+        AiMetadata.enqueue(row, locale) if missing
+        translated.slice("modId", "version", "name", "author", "summary").merge(
+          "logo" => Content.safe_url(row["logo"]),
+          "url" =>
+            (
+              if row["assetid"].present?
+                "https://mods.vintagestory.at/show/mod/#{row["assetid"].to_i}"
+              else
+                nil
+              end
+            )
+        )
+      end
     end
 
     def self.visible_topics(guardian)
@@ -54,29 +96,26 @@ module ::DiscourseVsmod
           .order("topics.bumped_at DESC, topics.id DESC")
           .offset((page - 1) * per_page)
           .limit(per_page)
-          .includes(:first_post, :user)
+          .includes(:first_post, :user, :tags)
           .to_a
       Topic.preload_custom_fields(topics, [FIELD])
       items =
         topics.filter_map do |topic|
           next unless guardian.can_see?(topic)
-          data = topic.custom_fields[FIELD]
+          data = manifest(topic).fetch("releases").first
           {
             "assetid" => topic.id,
             "modpack" => true,
             "topic_url" => topic.relative_url,
             "name" => topic.title,
-            "author" =>
-              data["modpackAuthors"].presence&.join(", ") ||
-                topic.user&.username,
+            "author" => topic.user&.username,
             "summary" =>
-              data["modpackSummary"].presence ||
-                Nokogiri::HTML5
-                  .fragment(topic.first_post.cooked)
-                  .text
-                  .squish
-                  .truncate(180),
-            "tags" => data["modpackTags"],
+              Nokogiri::HTML5
+                .fragment(topic.first_post.cooked)
+                .text
+                .squish
+                .truncate(180),
+            "tags" => topic.tags.map(&:name),
             "game_version" => data["gameVersion"],
             "version" => data["modpackVersion"],
             "mod_count" => data["mods"].length,

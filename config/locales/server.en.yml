@@ -2,6 +2,7 @@ en:
   site_settings:
     vsmod_enabled: Enable VintageStory ModDB (/moddb).
     vsmod_category_id: Existing category for bot-created mod topics. Configure its permissions first.
+    vsmod_modpack_category_id: Separate default topic category for published modpacks. Create the category and configure publishing permissions first.
     vsmod_bot_username: Existing bot username for creating and updating introductions; defaults to system.
     vsmod_download_cdn_host: Optional download acceleration domain or origin, e.g. cdn.example.com or https://cdn.example.com. Supports ports. Proxies the official /download/ route using file IDs. Sync existing topics to populate their file IDs.
     vsmod_download_notice_html: HTML shown before CDN downloads. Supports paragraphs, lists and links. Leave empty for the default message. Unsafe HTML is removed when displayed.
@@ -17,10 +18,11 @@ en:
     vsmod_email_max_inactive_days: "Suppress daily and update emails after this many days without a visit. -1 uses suppress_digest_email_after_days, 0 removes this limit."
     vsmod_embedding_batch_size: Maximum catalog embeddings generated per minute using the Discourse AI model. Includes projects without topics and consumes the configured provider's quota.
   vsmod:
-    modpack_invalid: Invalid MVL modpack manifest. Provide a name, game version, modpack version and 1–2000 mods with unique IDs and pinned versions. Only HTTP(S) website URLs are allowed. Maximum file size is 1 MB.
+    modpack_invalid: Invalid modpack manifest. Each release needs a game version, a unique modpack version and 1–2000 mods with unique IDs and pinned versions. Maximum file size is 1 MB.
     settings:
       vsmod_enabled: Enable ModDB
       vsmod_category_id: Mod topic category
+      vsmod_modpack_category_id: Modpack topic category
       vsmod_bot_username: Bot username
       vsmod_download_cdn_host: Download CDN domain
       vsmod_download_notice_html: Download notice HTML
