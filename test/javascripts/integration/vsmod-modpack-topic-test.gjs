@@ -49,6 +49,16 @@ module("Integration | Component | Modpack download", function (hooks) {
     assert.dom(".vsmod-topic__description").hasText("Pack introduction");
     await click(".vsmod-topic__tabs .btn:last-child");
     assert.dom(".vsmod-release").exists({ count: 2 });
+    const toggles = this.element.querySelectorAll(
+      ".vsmod-modpack-topic__mods > .btn"
+    );
+    const contentsId = toggles[1].getAttribute("aria-controls");
+    assert.true(Boolean(contentsId), "each toggle identifies its contents");
+    assert.notStrictEqual(
+      toggles[0].getAttribute("aria-controls"),
+      contentsId,
+      "release contents have distinct IDs"
+    );
     assert
       .dom(".vsmod-release:first-child .raw-link")
       .hasAttribute("href", "/moddb/modpacks/42/download.json?version=2.0.0");
@@ -58,6 +68,7 @@ module("Integration | Component | Modpack download", function (hooks) {
       "collapsing versions avoids metadata requests"
     );
     await click(".vsmod-release:last-child .vsmod-modpack-topic__mods > .btn");
+    assert.dom(`#${contentsId}`).exists();
     assert.deepEqual(versions, ["1.0.0"]);
     assert.dom(".vsmod-modpack-topic__mod-card").includesText("Example mod");
     assert.dom(".vsmod-modpack-topic__mod-card").includesText("ExampleAuthor");
@@ -66,6 +77,9 @@ module("Integration | Component | Modpack download", function (hooks) {
       .hasAttribute("href", "vintagestorymodinstall://example@1.0.0");
     await click(".vsmod-release:last-child .vsmod-modpack-topic__mods > .btn");
     assert.dom(".vsmod-modpack-topic__mod-card").doesNotExist();
+    assert
+      .dom(".vsmod-release:last-child .vsmod-modpack-topic__mods > .btn")
+      .hasAttribute("aria-controls", contentsId);
     await click(".vsmod-release:last-child .vsmod-modpack-topic__mods > .btn");
     assert.deepEqual(versions, ["1.0.0"], "reopening uses the loaded cards");
   });

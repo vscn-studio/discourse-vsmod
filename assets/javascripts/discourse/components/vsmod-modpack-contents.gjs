@@ -2,10 +2,10 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import { guidFor } from "@ember/object/internals";
 import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
 import { i18n } from "discourse-i18n";
 
 export default class VsmodModpackContents extends Component {
@@ -13,7 +13,7 @@ export default class VsmodModpackContents extends Component {
   @tracked loading = false;
   @tracked error = false;
   @tracked expanded = false;
-  contentsId = `vsmod-modpack-contents-${guidFor(this)}`;
+  contentsId = `vsmod-modpack-contents-${dUniqueId()}`;
 
   get items() {
     return (this.mods || this.args.release.mods).map((mod) => ({
