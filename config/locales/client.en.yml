@@ -31,7 +31,6 @@ en:
         updated_label: Updated
         icon: Modpack icon
         upload_icon: Upload icon
-        upload_drop_hint: Click to upload or drop files here
         reuse_icon: Reuse an icon
         no_icon: No icon
         config_files: Mod configuration files

@@ -559,37 +559,14 @@
     outline-offset: 2px;
   }
 
-  &__upload-zone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3em;
-    min-height: 6rem;
-    padding: 0.65em;
-    border: 1px dashed var(--primary-low-mid);
-    border-radius: var(--d-border-radius);
-    margin-block: 0.5em;
-    background: var(--primary-very-low);
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
-
-    .file-uploader__controls {
-      position: static;
-      inset: auto;
-      display: flex;
-      justify-content: center;
-    }
-
-    label {
-      display: inline-flex;
-      flex-direction: row;
-      gap: 0.5em;
-      align-items: center;
-      width: auto;
-      margin: 0;
-      cursor: pointer;
+  &__manifest-uploader,
+  &__config-uploader,
+  &__icon-controls {
+    .file-uploader__preview {
+      max-width: none;
+      width: 100%;
+      height: 7rem;
+      margin-block: 0.5em;
     }
   }
 
@@ -610,9 +587,32 @@
     align-items: start;
   }
 
-  &__upload-zone[data-dragging="true"] {
+  &__upload-target[data-dragging="true"] {
     border-color: var(--tertiary);
     background: var(--tertiary-very-low);
+  }
+
+  &__upload-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    width: 100%;
+    height: 100%;
+    padding: 0.5em;
+
+    label {
+      width: auto;
+      height: auto;
+    }
+
+    .control-instructions {
+      margin: 0;
+      text-align: center;
+      font-size: var(--font-down-1);
+      color: var(--primary-medium);
+    }
   }
 
   section:not(.vsmod-modpack-settings__icon) {
@@ -651,18 +651,14 @@
 
   &__icon-controls {
     .file-uploader__controls {
-      display: flex;
+      flex-direction: column;
+      width: 100%;
     }
+  }
 
-    .btn-transparent {
-      display: inline-flex;
-      flex-direction: row;
-      gap: 0.5em;
-      align-items: center;
-      width: max-content;
-      margin: 0;
-      cursor: pointer;
-    }
+  &__icon-select {
+    display: block;
+    margin-top: 0.5em;
   }
 
   select {

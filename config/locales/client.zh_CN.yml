@@ -31,7 +31,6 @@ zh_CN:
         updated_label: 更新于
         icon: 整合包图标
         upload_icon: 上传图标
-        upload_drop_hint: 点击上传或拖放文件
         reuse_icon: 复用已有图标
         no_icon: 无图标
         config_files: 模组配置文件
