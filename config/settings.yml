@@ -5,6 +5,7 @@ vsmod:
   vsmod_category_id:
     type: category
     default: ""
+    client: true
   vsmod_bot_username:
     default: system
   vsmod_download_cdn_host:

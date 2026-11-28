@@ -17,6 +17,7 @@ en:
     vsmod_email_max_inactive_days: "Suppress daily and update emails after this many days without a visit. -1 uses suppress_digest_email_after_days, 0 removes this limit."
     vsmod_embedding_batch_size: Maximum catalog embeddings generated per minute using the Discourse AI model. Includes projects without topics and consumes the configured provider's quota.
   vsmod:
+    modpack_invalid: Invalid MVL modpack manifest. Provide a name, game version, modpack version and 1–2000 mods with unique IDs and pinned versions. Only HTTP(S) website URLs are allowed. Maximum file size is 1 MB.
     settings:
       vsmod_enabled: Enable ModDB
       vsmod_category_id: Mod topic category

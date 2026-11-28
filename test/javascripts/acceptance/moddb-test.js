@@ -1,4 +1,10 @@
-import { click, currentURL, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  find,
+  triggerEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -6,6 +12,28 @@ acceptance("Vintage Story mod library", function (needs) {
   needs.settings({ vsmod_enabled: true });
 
   needs.pretender((server, helper) => {
+    server.get("/moddb/modpacks.json", () =>
+      helper.response({
+        items: [
+          {
+            assetid: 45,
+            modpack: true,
+            name: "An example modpack",
+            author: "Example author",
+            summary: "A collection of mods",
+            tags: ["Survival"],
+            game_version: "1.22.7",
+            version: "1.0.0",
+            mod_count: 2,
+            local_replies: 0,
+            topic_url: "/t/example-modpack/45",
+          },
+        ],
+        total: 1,
+        page: 1,
+        per_page: 24,
+      })
+    );
     server.get("/moddb/filters.json", () =>
       helper.response({
         tags: [{ tagid: 2, name: "Utility" }],
@@ -108,6 +136,23 @@ acceptance("Vintage Story mod library", function (needs) {
     assert.true(currentURL().includes("category=server_tweaks"));
   });
 
+  test("switches to local modpacks and clears the official semantic search mode", async function (assert) {
+    await visit("/moddb?search_mode=semantic&q=survival&page=2");
+    await click('.vsmod-catalog__results-header input[value="modpacks"]');
+
+    assert.true(currentURL().includes("category=modpacks"));
+    assert.false(currentURL().includes("search_mode=semantic"));
+    assert.false(currentURL().includes("page=2"));
+    assert.dom(".vsmod-card__title").hasText("An example modpack");
+    assert.dom(".vsmod-card").hasAttribute("href", "/t/example-modpack/45");
+    assert.dom(".vsmod-catalog__publish").hasText("Publish modpack");
+    assert.dom(".vsmod-catalog__tags").doesNotExist();
+    assert.dom(".vsmod-catalog__author").doesNotExist();
+    assert
+      .dom('.vsmod-catalog__results-header [role="status"]')
+      .hasText("1 modpack");
+  });
+
   test("displays a semantic match without a local topic", async function (assert) {
     await visit("/moddb?search_mode=semantic&q=help%20with%20farming");
     assert.dom(".vsmod-card__title").hasText("AI matched mod");
@@ -124,5 +169,59 @@ acceptance("Vintage Story mod library", function (needs) {
       .dom('.vsmod-catalog__notice[role="alert"]')
       .hasText("Search rate limit reached Retry");
     assert.dom(".vsmod-card").doesNotExist();
+  });
+});
+
+acceptance("Modpack composer", function (needs) {
+  needs.user();
+  needs.settings({ vsmod_enabled: true, vsmod_category_id: 1 });
+  needs.site({
+    categories: [{ id: 1, name: "Modpacks", slug: "modpacks", permission: 1 }],
+  });
+
+  const manifest = {
+    modpackName: "Imported modpack",
+    gameVersion: "1.22.7",
+    modpackVersion: "1.0.0",
+    modpackAuthors: ["Example author"],
+    modpackTags: ["Survival"],
+    modpackSummary: "A collection of mods",
+    modpackDescription: "Description imported from the manifest.",
+    modpackWebsite: "",
+    mods: [{ modId: "example", version: "1.2.3" }],
+  };
+
+  needs.pretender((server, helper) => {
+    server.get("/moddb/modpacks.json", () =>
+      helper.response({ items: [], total: 0, page: 1, per_page: 24 })
+    );
+    server.post("/moddb/modpacks/import.json", () =>
+      helper.response({ manifest })
+    );
+  });
+
+  test("opens the native composer and imports the name, description and pinned mods", async function (assert) {
+    await visit("/moddb?category=modpacks");
+    await click(".vsmod-catalog__publish");
+    assert.dom("#reply-control .vsmod-modpack-composer").exists();
+
+    const input = find('.vsmod-modpack-composer input[type="file"]');
+    Object.defineProperty(input, "files", {
+      configurable: true,
+      value: [
+        new File([JSON.stringify(manifest)], "modpack.json", {
+          type: "application/json",
+        }),
+      ],
+    });
+    await triggerEvent(input, "change");
+
+    const model = this.container.lookup("service:composer").model;
+    assert.strictEqual(model.title, manifest.modpackName);
+    assert.strictEqual(model.reply, manifest.modpackDescription);
+    assert.deepEqual(JSON.parse(model.vsmodManifest), manifest);
+    assert
+      .dom(".vsmod-modpack-composer__mods textarea")
+      .hasValue("example@1.2.3");
   });
 });

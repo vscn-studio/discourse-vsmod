@@ -17,6 +17,7 @@ zh_CN:
     vsmod_email_max_inactive_days: 停访超过此天数后停止发送日报和更新邮件。-1 沿用 suppress_digest_email_after_days，0 取消此限制。
     vsmod_embedding_batch_size: 每分钟通过 Discourse AI 模型生成的模组向量上限，包含尚未创建话题的项目，消耗所配置服务商的额度。
   vsmod:
+    modpack_invalid: MVL 整合包清单无效。请填写名称、游戏版本、整合包版本和 1–2000 个具有唯一 ID 及固定版本的模组。网站仅支持 HTTP(S) 链接，文件大小上限为 1 MB。
     settings:
       vsmod_enabled: 启用模组库
       vsmod_category_id: 模组话题分类

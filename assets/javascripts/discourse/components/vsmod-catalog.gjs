@@ -10,6 +10,7 @@ import Form from "discourse/form-kit/components/fk/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DiscourseURL from "discourse/lib/url";
+import { CREATE_TOPIC } from "discourse/models/composer";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
@@ -22,6 +23,7 @@ export default class VsmodCatalog extends Component {
   @service currentUser;
   @service router;
   @service siteSettings;
+  @service composer;
 
   @tracked opening = false;
   @tracked selectedTags = null;
@@ -36,10 +38,14 @@ export default class VsmodCatalog extends Component {
     return [
       { value: "mods", label: i18n("vsmod.category_mods") },
       { value: "server_tweaks", label: i18n("vsmod.category_server_tweaks") },
+      { value: "modpacks", label: i18n("vsmod.modpack.category") },
     ];
   }
 
   get selectedCategory() {
+    if (this.isModpacks) {
+      return "modpacks";
+    }
     return this.args.filterData.category === "server_tweaks"
       ? "server_tweaks"
       : "mods";
@@ -47,7 +53,44 @@ export default class VsmodCatalog extends Component {
 
   @action
   changeCategory(category) {
-    return this.args.applyFilters({ ...this.args.filterData, category });
+    return this.args.applyFilters({
+      ...this.args.filterData,
+      category,
+      search_mode:
+        category === "modpacks" ? "keyword" : this.args.filterData.search_mode,
+    });
+  }
+
+  get isModpacks() {
+    return this.args.filterData.category === "modpacks";
+  }
+
+  get searchLabel() {
+    return i18n(this.isModpacks ? "vsmod.modpack.search" : "vsmod.search");
+  }
+
+  @action
+  async publishModpack() {
+    if (!this.currentUser) {
+      return this.router.transitionTo("login");
+    }
+    return this.composer.open({
+      action: CREATE_TOPIC,
+      draftKey: this.composer.topicDraftKey,
+      draftSequence: 0,
+      categoryId: Number(this.siteSettings.vsmod_category_id) || undefined,
+      vsmod_manifest: JSON.stringify({
+        mods: [],
+        modpackName: "",
+        gameVersion: "",
+        modpackVersion: "1.0.0",
+        modpackAuthors: [this.currentUser.username],
+        modpackTags: [],
+        modpackSummary: "",
+        modpackDescription: "",
+        modpackWebsite: "",
+      }),
+    });
   }
 
   get selectedTagIds() {
@@ -86,7 +129,9 @@ export default class VsmodCatalog extends Component {
   }
 
   get resultText() {
-    return i18n("vsmod.results", { count: this.args.model.total || 0 });
+    return i18n(this.isModpacks ? "vsmod.modpack.results" : "vsmod.results", {
+      count: this.args.model.total || 0,
+    });
   }
 
   get fetchedAt() {
@@ -258,7 +303,7 @@ export default class VsmodCatalog extends Component {
         <div
           class="vsmod-catalog__fields
             {{if
-              (eq data.search_mode 'semantic')
+              (if this.isModpacks true (eq data.search_mode 'semantic'))
               'vsmod-catalog__fields--semantic'
             }}"
         >
@@ -266,7 +311,7 @@ export default class VsmodCatalog extends Component {
             <div class="vsmod-catalog__search-controls">
               <form.Field
                 @name="q"
-                @title={{i18n "vsmod.search"}}
+                @title={{this.searchLabel}}
                 @type="input"
                 as |field|
               >
@@ -274,7 +319,7 @@ export default class VsmodCatalog extends Component {
                   @type="search"
                   maxlength="100"
                   minlength={{if
-                    (eq data.search_mode "semantic")
+                    (if this.isModpacks false (eq data.search_mode "semantic"))
                     this.siteSettings.min_search_term_length
                   }}
                 />
@@ -298,98 +343,100 @@ export default class VsmodCatalog extends Component {
               {{/if}}
             </div>
           </div>
-          {{#unless (eq data.search_mode "semantic")}}
-            <div class="vsmod-catalog__tags">
-              <span class="vsmod-catalog__label">{{i18n "vsmod.tags"}}</span>
-              <div id="vsmod-tags" class="vsmod-catalog__tag-select">
-                <MultiSelect
-                  @id="vsmod-tags-select"
-                  @content={{this.tagOptions}}
-                  @valueProperty="value"
-                  @nameProperty="name"
-                  @value={{this.selectedTagIds}}
-                  @onChange={{this.chooseTags}}
-                  @options={{hash
-                    none="vsmod.any_tag"
-                    headerAriaLabel=(i18n "vsmod.tags")
-                  }}
-                />
-              </div>
-            </div>
-            <div class="vsmod-catalog__field vsmod-catalog__field--version">
-              <form.Field
-                @name="game_version"
-                @title={{i18n "vsmod.game_version"}}
-                @type="select"
-                as |field|
-              >
-                <field.Control
-                  @nonePlaceholder={{i18n "vsmod.any_version"}}
-                  as |select|
-                >
-                  {{#each
-                    @model.filters.gameversions
-                    as |version|
-                  }}<select.Option
-                      @value={{version.name}}
-                    >{{version.name}}</select.Option>{{/each}}
-                </field.Control>
-              </form.Field>
-            </div>
-            <div class="vsmod-catalog__field vsmod-catalog__field--sort">
-              <form.Field
-                @name="sort"
-                @title={{i18n "vsmod.sort"}}
-                @type="select"
-                as |field|
-              >
-                <field.Control @includeNone={{false}} as |select|>
-                  <select.Option @value="updated">{{i18n
-                      "vsmod.sort_updated"
-                    }}</select.Option>
-                  <select.Option @value="popular">{{i18n
-                      "vsmod.sort_popular"
-                    }}</select.Option>
-                  <select.Option @value="downloads">{{i18n
-                      "vsmod.sort_downloads"
-                    }}</select.Option>
-                </field.Control>
-              </form.Field>
-            </div>
-            <div class="vsmod-catalog__author">
-              <label for="vsmod-author">{{i18n "vsmod.author"}}</label>
-              <div class="vsmod-catalog__author-search">
-                <input
-                  id="vsmod-author"
-                  value={{this.authorSearch}}
-                  minlength="2"
-                  maxlength="20"
-                  {{on "input" this.setAuthorSearch}}
-                />
-                <DButton
-                  @action={{this.findAuthors}}
-                  @label="vsmod.find_author"
-                  @isLoading={{this.searchingAuthors}}
-                />
-              </div>
-              {{#if this.authorResults.length}}
-                <div class="vsmod-catalog__author-results">
-                  {{#each this.authorResults as |author|}}<DButton
-                      @action={{fn this.chooseAuthor author}}
-                      @translatedLabel={{author.name}}
-                    />{{/each}}
-                </div>
-              {{/if}}
-              {{#if this.authorName}}
-                <div class="vsmod-catalog__author-selected">
-                  <span>{{this.authorName}}</span>
-                  <DButton
-                    @action={{this.clearAuthor}}
-                    @label="vsmod.clear_author"
+          {{#unless this.isModpacks}}
+            {{#unless (eq data.search_mode "semantic")}}
+              <div class="vsmod-catalog__tags">
+                <span class="vsmod-catalog__label">{{i18n "vsmod.tags"}}</span>
+                <div id="vsmod-tags" class="vsmod-catalog__tag-select">
+                  <MultiSelect
+                    @id="vsmod-tags-select"
+                    @content={{this.tagOptions}}
+                    @valueProperty="value"
+                    @nameProperty="name"
+                    @value={{this.selectedTagIds}}
+                    @onChange={{this.chooseTags}}
+                    @options={{hash
+                      none="vsmod.any_tag"
+                      headerAriaLabel=(i18n "vsmod.tags")
+                    }}
                   />
                 </div>
-              {{/if}}
-            </div>
+              </div>
+              <div class="vsmod-catalog__field vsmod-catalog__field--version">
+                <form.Field
+                  @name="game_version"
+                  @title={{i18n "vsmod.game_version"}}
+                  @type="select"
+                  as |field|
+                >
+                  <field.Control
+                    @nonePlaceholder={{i18n "vsmod.any_version"}}
+                    as |select|
+                  >
+                    {{#each
+                      @model.filters.gameversions
+                      as |version|
+                    }}<select.Option
+                        @value={{version.name}}
+                      >{{version.name}}</select.Option>{{/each}}
+                  </field.Control>
+                </form.Field>
+              </div>
+              <div class="vsmod-catalog__field vsmod-catalog__field--sort">
+                <form.Field
+                  @name="sort"
+                  @title={{i18n "vsmod.sort"}}
+                  @type="select"
+                  as |field|
+                >
+                  <field.Control @includeNone={{false}} as |select|>
+                    <select.Option @value="updated">{{i18n
+                        "vsmod.sort_updated"
+                      }}</select.Option>
+                    <select.Option @value="popular">{{i18n
+                        "vsmod.sort_popular"
+                      }}</select.Option>
+                    <select.Option @value="downloads">{{i18n
+                        "vsmod.sort_downloads"
+                      }}</select.Option>
+                  </field.Control>
+                </form.Field>
+              </div>
+              <div class="vsmod-catalog__author">
+                <label for="vsmod-author">{{i18n "vsmod.author"}}</label>
+                <div class="vsmod-catalog__author-search">
+                  <input
+                    id="vsmod-author"
+                    value={{this.authorSearch}}
+                    minlength="2"
+                    maxlength="20"
+                    {{on "input" this.setAuthorSearch}}
+                  />
+                  <DButton
+                    @action={{this.findAuthors}}
+                    @label="vsmod.find_author"
+                    @isLoading={{this.searchingAuthors}}
+                  />
+                </div>
+                {{#if this.authorResults.length}}
+                  <div class="vsmod-catalog__author-results">
+                    {{#each this.authorResults as |author|}}<DButton
+                        @action={{fn this.chooseAuthor author}}
+                        @translatedLabel={{author.name}}
+                      />{{/each}}
+                  </div>
+                {{/if}}
+                {{#if this.authorName}}
+                  <div class="vsmod-catalog__author-selected">
+                    <span>{{this.authorName}}</span>
+                    <DButton
+                      @action={{this.clearAuthor}}
+                      @label="vsmod.clear_author"
+                    />
+                  </div>
+                {{/if}}
+              </div>
+            {{/unless}}
           {{/unless}}
           <div class="vsmod-catalog__actions">
             <form.Submit @label="vsmod.apply" />
@@ -418,13 +465,25 @@ export default class VsmodCatalog extends Component {
         {{#unless @model.error}}
           <p role="status">{{this.resultText}}</p>
         {{/unless}}
+        {{#if this.isModpacks}}
+          <DButton
+            @action={{this.publishModpack}}
+            @label="vsmod.modpack.publish"
+            @icon="plus"
+            class="btn-primary vsmod-catalog__publish"
+          />
+        {{/if}}
       </div>
       {{#if @model.error}}
         <div class="vsmod-catalog__notice" role="alert">
           <p>{{if
               @model.errorMessage
               @model.errorMessage
-              (i18n "vsmod.load_error")
+              (i18n
+                (if
+                  this.isModpacks "vsmod.modpack.load_error" "vsmod.load_error"
+                )
+              )
             }}</p>
           <DButton @action={{@retry}} @label="vsmod.retry" />
         </div>
@@ -447,7 +506,9 @@ export default class VsmodCatalog extends Component {
           {{#each @model.items key="assetid" as |item|}}<VsmodCard
               @item={{item}}
               @onOpen={{this.openCard}}
-            />{{else}}<p>{{i18n "vsmod.empty"}}</p>{{/each}}
+            />{{else}}<p>{{i18n
+                (if this.isModpacks "vsmod.modpack.empty" "vsmod.empty")
+              }}</p>{{/each}}
         </div>
         {{#unless @model.semantic}}
           <nav

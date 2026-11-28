@@ -6,6 +6,12 @@ DiscourseVsmod::Engine.routes.draw do
   get "/filters" => "catalog#filters"
   get "/search-results" => "catalog#search_results"
   get "/authors" => "catalog#authors"
+  get "/modpacks" => "modpacks#index"
+  post "/modpacks/import" => "modpacks#import"
+  get "/modpacks/:topic_id/download" => "modpacks#download",
+      :constraints => {
+        topic_id: /\d+/
+      }
   put "/projects/:asset_id/subscription" => "subscriptions#update",
       :constraints => {
         asset_id: /\d+/

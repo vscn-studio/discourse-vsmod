@@ -9,7 +9,8 @@ Bring official Vintage Story mod cards, bot-authored introductions, and local di
 ## Features
 
 - Filter by keyword, game version, multiple tags, and author. Sort by latest update, popularity, or downloads.
-- Switch between Mods and Server tweaks, with keyword and AI search scoped to the selected category.
+- Switch between Mods, Server tweaks, and user-published Modpacks. Official projects support keyword and AI search.
+- Publish modpacks through the native composer and import, edit, and download MVL `modpack.json` manifests.
 - Display descriptions, screenshots, authors, tags, compatible versions, changelogs, and files in native topics.
 - Accelerate downloads and offer one-click installation using each file's mod identifier and version.
 - Use Discourse replies, permissions, and moderation, with official comment counts shown on cards.
@@ -18,6 +19,12 @@ Bring official Vintage Story mod cards, bot-authored introductions, and local di
 - Subscribe to a daily digest of new projects and select favorites, in-site update notifications, and email notifications per mod.
 
 **One official project page maps to one local topic.** A page can contain multiple in-game mod identifiers or none at all. Topic mapping uses the official page ID, `assetid`.
+
+## Modpacks
+
+Select Modpacks and click Publish modpack on the right. Use the topic title for the modpack name and the native editor for its description. The form above the editor accepts the game version, modpack version, authors, tags, summary, and a list containing one `modId@version` per line. Importing an MVL `modpack.json` fills these fields and replaces the current name, description, and metadata.
+
+Modpacks are published as the current user, default to the plugin's configured topic category, and follow Discourse category permissions, moderation, and editing rules. Cards support keyword search and open their discussion topics. Edit the first post to update the pack, and download its pinned mod list as `modpack.json` from the topic. Import and export retain modpack metadata and the mod list while filtering local launch commands, paths, and installation state.
 
 ## Requirements
 

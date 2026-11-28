@@ -7,6 +7,9 @@ import { localizeMetadata } from "../lib/vsmod-localization";
 
 export default class VsmodCard extends Component {
   get tags() {
+    if (this.args.item.modpack) {
+      return this.args.item.tags ?? [];
+    }
     return (this.args.item.tags ?? []).map((tag) =>
       localizeMetadata(tag, "tag_names")
     );
@@ -45,11 +48,20 @@ export default class VsmodCard extends Component {
           {{#each this.tags as |tag|}}<span>{{tag}}</span>{{/each}}
         </div>
         <div class="vsmod-card__stats">
-          <span>{{i18n "vsmod.downloads_count" count=@item.downloads}}</span>
-          <span>{{i18n
-              "vsmod.official_comments_count"
-              count=@item.comments
-            }}</span>
+          {{#if @item.modpack}}
+            <span>{{i18n
+                "vsmod.modpack.mods_count"
+                count=@item.mod_count
+              }}</span>
+            <span>{{@item.game_version}}</span>
+            <span>{{@item.version}}</span>
+          {{else}}
+            <span>{{i18n "vsmod.downloads_count" count=@item.downloads}}</span>
+            <span>{{i18n
+                "vsmod.official_comments_count"
+                count=@item.comments
+              }}</span>
+          {{/if}}
           {{#if @item.topic_url}}<span>{{i18n
                 "vsmod.local_replies_count"
                 count=@item.local_replies

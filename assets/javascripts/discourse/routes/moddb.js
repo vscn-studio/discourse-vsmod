@@ -21,6 +21,12 @@ export default class ModdbRoute extends DiscourseRoute {
   async model(params) {
     let filters;
     try {
+      if (params.category === "modpacks") {
+        const result = await ajax("/moddb/modpacks.json", {
+          data: { q: params.q, page: params.page },
+        });
+        return { ...result, filters: { tags: [], gameversions: [] } };
+      }
       if (params.search_mode === "semantic") {
         filters = await ajax("/moddb/filters.json");
         if (!filters.semantic_search_enabled) {

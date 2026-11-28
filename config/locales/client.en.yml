@@ -14,6 +14,33 @@ en:
       catalog_category: Project category
       category_mods: Mods
       category_server_tweaks: Server tweaks
+      modpack:
+        category: Modpacks
+        search: Search modpacks
+        empty: No modpacks match these filters.
+        load_error: Could not load modpacks. Please try again later.
+        publish: Publish modpack
+        details: Modpack details
+        import: Import modpack.json
+        import_error: Import a valid MVL modpack.json file up to 1 MB.
+        gameVersion: Game version
+        modpackVersion: Modpack version
+        modpackAuthors: Authors (comma-separated)
+        modpackTags: Tags (comma-separated)
+        modpackSummary: Summary
+        modpackWebsite: Website
+        mods: Mods and versions
+        mods_placeholder: "One modId@version per line"
+        composer_hint: Use the topic title for the modpack name and the editor below for its description. Importing replaces the current name, description and modpack details.
+        download: Download modpack.json
+        contents: Included mods
+        version_label: "Version %{version}"
+        results:
+          one: "%{count} modpack"
+          other: "%{count} modpacks"
+        mods_count:
+          one: "%{count} mod"
+          other: "%{count} mods"
       search_mode: Search mode
       keyword_search: Keyword
       semantic_search: AI semantic search

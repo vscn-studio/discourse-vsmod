@@ -22,7 +22,67 @@ end
 
 require_relative "lib/discourse_vsmod/engine"
 
+register_topic_custom_field_type("vsmod_modpack", :json, max_length: 1_048_576)
+add_permitted_post_create_param(:vsmod_manifest)
+allow_new_queued_post_payload_attribute(:vsmod_manifest)
+add_permitted_post_update_param(:vsmod_manifest) do |post, value|
+  if value.present? &&
+       (
+         !post.is_first_post? ||
+           !post.topic.custom_fields[DiscourseVsmod::Modpack::FIELD]
+       )
+    raise Discourse::InvalidParameters.new(:vsmod_manifest)
+  end
+end
+
 after_initialize do
+  reloadable_patch { PostRevisor.prepend(DiscourseVsmod::ModpackPostRevisor) }
+  on(:before_create_post) do |_post, opts|
+    next if opts[:vsmod_manifest].blank?
+    if !SiteSetting.vsmod_enabled || opts[:topic_id].present? ||
+         opts[:archetype].to_s == Archetype.private_message
+      raise Discourse::InvalidParameters.new(:vsmod_manifest)
+    end
+  end
+
+  # Queued topics validate through TopicCreator and skip validation on approval.
+  %i[after_validate_topic before_create_topic].each do |event|
+    on(event) do |topic, creator|
+      next if creator.opts[:vsmod_manifest].blank?
+      if !SiteSetting.vsmod_enabled || topic.private_message?
+        raise Discourse::InvalidParameters.new(:vsmod_manifest)
+      end
+      topic.custom_fields[
+        DiscourseVsmod::Modpack::FIELD
+      ] = DiscourseVsmod::Modpack.parse(
+        creator.opts[:vsmod_manifest],
+        title: topic.title,
+        description: creator.opts[:raw]
+      )
+    end
+  end
+
+  PostRevisor.track_topic_field(:vsmod_manifest) do |changes, value|
+    next if value.blank?
+    topic = changes.topic
+    previous = topic.custom_fields[DiscourseVsmod::Modpack::FIELD]
+    unless previous && SiteSetting.vsmod_enabled
+      raise Discourse::InvalidParameters.new(:vsmod_manifest)
+    end
+    manifest = DiscourseVsmod::Modpack.parse(value)
+    changes.record_change("vsmod_manifest", previous.to_json, manifest.to_json)
+    topic.custom_fields[DiscourseVsmod::Modpack::FIELD] = manifest
+  end
+
+  add_to_serializer(
+    :post,
+    :vsmod_modpack,
+    include_condition: -> do
+      SiteSetting.vsmod_enabled && object.is_first_post? && !object.hidden? &&
+        !object.trashed? && scope.can_see?(object.topic)
+    end
+  ) { DiscourseVsmod::Modpack.manifest(object.topic) }
+
   reloadable_patch do
     SiteSetting.singleton_class.prepend(DiscourseVsmod::SiteSettingLabels)
   end
