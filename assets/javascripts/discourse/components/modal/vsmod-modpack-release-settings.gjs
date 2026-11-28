@@ -7,7 +7,6 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
-import DEditor from "discourse/ui-kit/d-editor";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -92,11 +91,6 @@ export default class VsmodModpackReleaseSettings extends Component {
       release.modpackIcon = icon.id;
     }
     this.release = release;
-  }
-
-  @action
-  stopEditorPaste(event) {
-    event.stopPropagation();
   }
 
   @action
@@ -299,12 +293,11 @@ export default class VsmodModpackReleaseSettings extends Component {
             </div>
             <div class="vsmod-modpack-settings__summary">
               <label>{{i18n "vsmod.modpack.summary"}}</label>
-              <DEditor
-                @value={{this.release.modpackSummary}}
-                @change={{fn this.updateField "modpackSummary"}}
-                @composerEvents={{false}}
-                class="group-form-bio input-xxlarge"
-                {{on "paste" this.stopEditorPaste}}
+              <input
+                class="d-input"
+                type="text"
+                value={{this.release.modpackSummary}}
+                {{on "input" (fn this.updateField "modpackSummary")}}
               />
             </div>
             <div

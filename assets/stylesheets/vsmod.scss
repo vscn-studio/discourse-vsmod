@@ -548,10 +548,6 @@
       display: block;
       margin-bottom: 0.3em;
     }
-
-    .d-editor {
-      width: 100%;
-    }
   }
 
   .file-uploader__controls label:focus-within {
@@ -584,7 +580,7 @@
     display: grid;
     grid-template-columns: 8rem minmax(0, 1fr);
     gap: 1em;
-    align-items: start;
+    align-items: stretch;
   }
 
   &__upload-target[data-dragging="true"] {
@@ -620,14 +616,18 @@
   }
 
   &__icon-uploader {
+    display: flex;
+    height: 100%;
     width: 8rem;
 
     .file-uploader__preview {
+      flex: 1;
       position: relative;
       display: grid;
       place-items: center;
       width: 8rem;
-      height: 8rem;
+      height: auto;
+      min-height: 8rem;
       overflow: hidden;
       border: 1px dashed var(--primary-low-mid);
       border-radius: var(--d-border-radius);
