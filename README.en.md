@@ -73,6 +73,8 @@ Search for `vsmod` in the administrator site settings, or open the VintageStory 
 | `vsmod_category_id`             | Empty    | Category for newly created mod topics                           |
 | `vsmod_bot_username`            | `system` | Existing account that creates and syncs first posts             |
 | `vsmod_download_cdn_host`       | Empty    | Download acceleration domain or HTTP(S) origin                  |
+| `vsmod_download_notice_html`    | Empty    | HTML notice in the CDN download confirmation                    |
+| `vsmod_download_support_url`    | Empty    | Sponsorship link in the download confirmation                   |
 | `vsmod_catalog_cache_minutes`   | `10`     | Catalog cache duration, 1–120 minutes                           |
 | `vsmod_sync_interval_minutes`   | `60`     | Project sync interval, 15–1440 minutes                          |
 | `vsmod_daily_email_enabled`     | `false`  | Enable the opt-in daily digest                                  |
@@ -98,6 +100,18 @@ The plugin builds the download path from the official API's `fileid` and URL-enc
 A trailing `/` is accepted. Path prefixes, credentials, query strings, and fragments make the setting invalid. Existing official `/download/` URLs retain their paths, query strings, and fragments. Clearing the setting uses the upstream URLs stored in the snapshot.
 
 After upgrading, sync existing topics once to populate file IDs, then refresh the page. Snapshots without file IDs use their stored URLs. Sync also restores upstream URLs in older snapshots with previously rewritten CDN URLs.
+
+CDN downloads display a confirmation dialog. Set `vsmod_download_notice_html` to customize the notice with paragraphs, lists, and links. Unsafe HTML is filtered before display. An empty value uses the default notice. Set `vsmod_download_support_url` to a complete HTTP(S) sponsorship URL, or leave it empty to hide the sponsorship button.
+
+### Troubleshooting test emails
+
+Use the daily digest test action on the plugin details page to send a test email to a specified address. Failed tests display the processing stage, exception type, and log links. Administrator access is required.
+
+- `/logs` shows error details. Search for `discourse-vsmod`, `VsmodTestEmail`, or `AiMetadata`.
+- `/admin/email-logs` shows sent and skipped email records.
+- `/sidekiq` shows queued background jobs. Test emails have automatic retries disabled, so failed tests may be absent from the retry list.
+
+For AI translation failures, check `discourse_ai_enabled`, `ai_translation_enabled`, `ai_translation_short_text_translator_agent`, and its model in the Discourse AI settings. Confirm that content localization supported languages are configured and that the model connection and credits are available. For delivery failures, check email logs and SMTP exceptions in `/logs`.
 
 ### AI topic translation
 

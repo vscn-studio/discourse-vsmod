@@ -856,20 +856,19 @@
 }
 
 .vsmod-subscription {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5em 0.75em;
-
-  &__description {
-    color: var(--primary-medium);
-    font-size: var(--font-down-1);
-    flex: 1 1 15em;
+  .reason {
+    flex-wrap: wrap;
   }
 }
 
 .vsmod-email-test {
   max-width: 30em;
+
+  &__logs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 1em;
+  }
 
   label {
     display: block;
@@ -896,5 +895,26 @@
   p {
     margin-block: 0.5em 0;
     font-size: var(--font-down-1);
+  }
+}
+
+.vsmod-download-notice {
+  &__filename {
+    margin-top: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  &__copy {
+    line-height: var(--line-height-large);
+    overflow-wrap: anywhere;
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__support {
+    margin-top: 1em;
   }
 }

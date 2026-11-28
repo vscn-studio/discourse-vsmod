@@ -1,7 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, hash } from "@ember/helper";
+import { concat, fn, hash } from "@ember/helper";
+import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import PostCookedHtml from "discourse/components/post/cooked-html";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import { eq } from "discourse/truth-helpers";
@@ -12,6 +14,7 @@ import {
   translatedChangelogs,
 } from "../lib/vsmod-description";
 import { localizeDate, localizeMetadata } from "../lib/vsmod-localization";
+import VsmodDownloadNotice from "./modal/vsmod-download-notice";
 
 export default class VsmodTopic extends Component {
   static shouldRender(args) {
@@ -21,6 +24,8 @@ export default class VsmodTopic extends Component {
       !args.post.hidden
     );
   }
+
+  @service modal;
 
   @tracked tab = "description";
   @tracked selectedVersion = null;
@@ -111,6 +116,15 @@ export default class VsmodTopic extends Component {
       ...link,
       label: i18n(`vsmod.links.${link.kind}`),
     }));
+  }
+
+  @action
+  download(release, event) {
+    if (!release.upstream_download_url) {
+      return;
+    }
+    event.preventDefault();
+    this.modal.show(VsmodDownloadNotice, { model: { release } });
   }
 
   @action
@@ -281,6 +295,7 @@ export default class VsmodTopic extends Component {
                     class="btn btn-primary"
                     href={{release.download_url}}
                     rel="noopener noreferrer"
+                    {{on "click" (fn this.download release)}}
                   >{{i18n "vsmod.download"}}</a>
                   {{#if release.install_url}}<a
                       class="btn btn-default"
@@ -353,6 +368,7 @@ export default class VsmodTopic extends Component {
                       class="btn btn-primary"
                       href={{release.download_url}}
                       rel="noopener noreferrer"
+                      {{on "click" (fn this.download release)}}
                     >{{i18n "vsmod.download"}}</a>{{/if}}
                   {{#if release.install_url}}<a
                       class="btn btn-default"

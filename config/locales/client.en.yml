@@ -34,7 +34,20 @@ en:
       send_test: Send test
       test_email_queued: Preparing AI translation. The result will appear here.
       test_email_sent: Test email sent.
-      test_email_failed: Test email failed. Check the AI configuration, email logs, and Sidekiq errors.
+      test_email_failed: Test email failed. See the logs below for details.
+      test_email_failed_detail: "Test email failed during %{stage} (%{error}). See the error logs for details."
+      test_email_stages:
+        eligibility: email eligibility checks
+        catalog: catalog loading
+        translation: AI translation
+        delivery: email delivery
+      error_logs: Error logs
+      email_logs: Email logs
+      background_jobs: Background jobs
+      download_notice: Before downloading
+      download_notice_default: This download uses the site's CDN acceleration service.
+      continue_download: Continue download
+      support: Become a sponsor
       game_version: Game version
       any_version: All versions
       sort: Sort by

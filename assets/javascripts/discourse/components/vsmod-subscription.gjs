@@ -99,53 +99,54 @@ export default class VsmodSubscription extends Component {
 
   <template>
     {{#if this.subscription}}
-      <div class="vsmod-subscription">
-        <DMenu
-          @identifier="vsmod-subscription"
-          @modalForMobile={{true}}
-          @triggerClass="btn-default btn-icon notifications-tracking-trigger-btn"
-          @contentClass="notifications-tracking-content"
-          @onRegisterApi={{this.registerMenu}}
-          @title={{i18n "vsmod.mod_updates"}}
-          @autofocus={{false}}
-          @triggerComponent={{component
-            SubscriptionTrigger
-            selected=this.selected
-            saving=this.saving
-          }}
-        >
-          <:content>
-            <DDropdownMenu as |dropdown|>
-              {{#each this.choices as |choice|}}
-                <dropdown.item>
-                  <DButton
-                    class={{dConcatClass
-                      "notifications-tracking-btn"
-                      (if (eq choice.id this.subscription.level) "-selected")
-                    }}
-                    @action={{fn this.change choice.id}}
-                    @disabled={{this.saving}}
-                  >
-                    <div class="notifications-tracking-btn__icons">{{dIcon
-                        choice.icon
-                      }}</div>
-                    <div class="notifications-tracking-btn__texts">
-                      <span
-                        class="notifications-tracking-btn__label"
-                      >{{choice.name}}</span>
-                      <span
-                        class="notifications-tracking-btn__description"
-                      >{{choice.description}}</span>
-                    </div>
-                  </DButton>
-                </dropdown.item>
-              {{/each}}
-            </DDropdownMenu>
-          </:content>
-        </DMenu>
-        <span
-          class="vsmod-subscription__description"
-        >{{this.selected.description}}</span>
+      <div class="vsmod-subscription topic-notifications-button">
+        <p class="reason">
+          <DMenu
+            @identifier="vsmod-subscription"
+            @modalForMobile={{true}}
+            @triggerClass="btn-default btn-icon notifications-tracking-trigger-btn"
+            @contentClass="notifications-tracking-content"
+            @onRegisterApi={{this.registerMenu}}
+            @title={{i18n "vsmod.mod_updates"}}
+            @autofocus={{false}}
+            @triggerComponent={{component
+              SubscriptionTrigger
+              selected=this.selected
+              saving=this.saving
+            }}
+          >
+            <:content>
+              <DDropdownMenu as |dropdown|>
+                {{#each this.choices as |choice|}}
+                  <dropdown.item>
+                    <DButton
+                      class={{dConcatClass
+                        "notifications-tracking-btn"
+                        (if (eq choice.id this.subscription.level) "-selected")
+                      }}
+                      @action={{fn this.change choice.id}}
+                      @disabled={{this.saving}}
+                      data-level-id={{choice.id}}
+                    >
+                      <div class="notifications-tracking-btn__icons">{{dIcon
+                          choice.icon
+                        }}</div>
+                      <div class="notifications-tracking-btn__texts">
+                        <span
+                          class="notifications-tracking-btn__label"
+                        >{{choice.name}}</span>
+                        <span
+                          class="notifications-tracking-btn__description"
+                        >{{choice.description}}</span>
+                      </div>
+                    </DButton>
+                  </dropdown.item>
+                {{/each}}
+              </DDropdownMenu>
+            </:content>
+          </DMenu>
+          <span class="text">{{this.selected.description}}</span>
+        </p>
       </div>
     {{/if}}
   </template>

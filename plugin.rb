@@ -14,6 +14,7 @@ register_svg_icon "far-star"
 register_svg_icon "star"
 register_svg_icon "bell"
 register_svg_icon "envelope"
+register_svg_icon "download"
 
 module ::DiscourseVsmod
   PLUGIN_NAME = "discourse-vsmod"
@@ -22,6 +23,10 @@ end
 require_relative "lib/discourse_vsmod/engine"
 
 after_initialize do
+  reloadable_patch do
+    SiteSetting.singleton_class.prepend(DiscourseVsmod::SiteSettingLabels)
+  end
+
   UserUpdater::OPTION_ATTR.push(:vsmod_daily_email)
   add_to_serializer(:user_option, :vsmod_daily_email) do
     object.vsmod_daily_email

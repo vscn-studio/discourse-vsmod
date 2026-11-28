@@ -4,6 +4,8 @@ en:
     vsmod_category_id: Existing category for bot-created mod topics. Configure its permissions first.
     vsmod_bot_username: Existing bot username for creating and updating introductions; defaults to system.
     vsmod_download_cdn_host: Optional download acceleration domain or origin, e.g. cdn.example.com or https://cdn.example.com. Supports ports. Proxies the official /download/ route using file IDs. Sync existing topics to populate their file IDs.
+    vsmod_download_notice_html: HTML shown before CDN downloads. Supports paragraphs, lists and links. Leave empty for the default message. Unsafe HTML is removed when displayed.
+    vsmod_download_support_url: Optional sponsorship link shown in the CDN download dialog, such as an Afdian page. Use a complete HTTP or HTTPS URL.
     vsmod_catalog_cache_minutes: Cache duration for official mod lists, in minutes.
     vsmod_sync_interval_minutes: Sync interval for imported projects, in minutes; scheduled every five minutes.
     vsmod_daily_email_enabled: Allow users to subscribe to the new-mod daily digest in their email preferences. Requires Discourse AI translation.
@@ -14,6 +16,22 @@ en:
     vsmod_email_max_inactive_days: "Suppress daily and update emails after this many days without a visit. -1 uses suppress_digest_email_after_days, 0 removes this limit."
     vsmod_embedding_batch_size: Maximum catalog embeddings generated per minute using the Discourse AI model. Includes projects without topics and consumes the configured provider's quota.
   vsmod:
+    settings:
+      vsmod_enabled: Enable ModDB
+      vsmod_category_id: Mod topic category
+      vsmod_bot_username: Bot username
+      vsmod_download_cdn_host: Download CDN domain
+      vsmod_download_notice_html: Download notice HTML
+      vsmod_download_support_url: Sponsorship URL
+      vsmod_catalog_cache_minutes: Catalog cache duration
+      vsmod_sync_interval_minutes: Topic sync interval
+      vsmod_daily_email_enabled: Enable daily digest
+      vsmod_daily_email_timezone: Digest time zone
+      vsmod_daily_email_hour: Digest delivery hour
+      vsmod_email_activity_mode: Email activity rule
+      vsmod_email_activity_hours: Recent visit threshold
+      vsmod_email_max_inactive_days: Maximum inactivity for email
+      vsmod_embedding_batch_size: AI indexing batch size
     invalid_bot: Configure an active bot account that is neither suspended nor silenced.
     invalid_category: Configure an existing category for mod topics first.
     bot_cannot_post: The bot cannot create topics in the selected category.

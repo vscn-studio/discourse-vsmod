@@ -2,6 +2,7 @@ import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import VsmodDownloadNotice from "discourse/plugins/discourse-vsmod/discourse/components/modal/vsmod-download-notice";
 import VsmodTopic from "discourse/plugins/discourse-vsmod/discourse/components/vsmod-topic";
 
 module("Integration | Component | Vintage Story mod topic", function (hooks) {
@@ -239,5 +240,32 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
         post: { post_number: 1, vsmod: {}, hidden: true },
       })
     );
+  });
+
+  test("opens a CDN confirmation from both the latest download and file history", async function (assert) {
+    const release = this.project.releases[0];
+    release.upstream_download_url = release.download_url;
+    release.download_url = "https://cdn.example.com/download/41/example.zip";
+    await render(
+      <template><VsmodTopic @outletArgs={{this.outletArgs}} /></template>
+    );
+    const modal = this.owner.lookup("service:modal");
+
+    await click(".vsmod-topic__download a.btn-primary");
+    assert.strictEqual(modal.activeModal.component, VsmodDownloadNotice);
+    assert.strictEqual(
+      modal.activeModal.opts.model.release.download_url,
+      release.download_url
+    );
+    modal.close();
+
+    await click(".vsmod-topic__tabs button:last-child");
+    await click(".vsmod-release a.btn-primary");
+    assert.strictEqual(modal.activeModal.component, VsmodDownloadNotice);
+    assert.strictEqual(
+      modal.activeModal.opts.model.release.download_url,
+      release.download_url
+    );
+    modal.close();
   });
 });

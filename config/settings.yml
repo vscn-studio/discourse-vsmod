@@ -9,6 +9,13 @@ vsmod:
     default: system
   vsmod_download_cdn_host:
     default: ""
+  vsmod_download_notice_html:
+    default: ""
+    client: true
+    textarea: true
+  vsmod_download_support_url:
+    default: ""
+    client: true
   vsmod_catalog_cache_minutes:
     default: 10
     min: 1

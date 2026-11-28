@@ -34,7 +34,20 @@ zh_CN:
       send_test: 发送测试
       test_email_queued: 正在准备 AI 翻译，发送结果将在此显示。
       test_email_sent: 测试邮件已发送。
-      test_email_failed: 测试邮件发送失败，请检查 AI 配置、邮件日志和 Sidekiq 错误。
+      test_email_failed: 测试邮件发送失败，请查看下方日志。
+      test_email_failed_detail: "测试邮件在%{stage}阶段失败（%{error}），请查看错误日志了解详情。"
+      test_email_stages:
+        eligibility: 邮件发送条件检查
+        catalog: 模组列表加载
+        translation: AI 翻译
+        delivery: 邮件发送
+      error_logs: 错误日志
+      email_logs: 邮件日志
+      background_jobs: 后台任务
+      download_notice: 下载前提示
+      download_notice_default: 此下载使用本站 CDN 加速服务。
+      continue_download: 继续下载
+      support: 成为赞助者
       game_version: 游戏版本
       any_version: 所有版本
       sort: 排序

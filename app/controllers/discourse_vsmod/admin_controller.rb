@@ -47,7 +47,7 @@ module ::DiscourseVsmod
     def test_status
       status =
         Discourse.cache.read("vsmod:test:#{current_user.id}:#{params[:token]}")
-      render json: { status: status || "failed" }
+      render json: status.is_a?(Hash) ? status : { status: status || "failed" }
     end
   end
 end

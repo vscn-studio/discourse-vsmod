@@ -8,6 +8,7 @@ export default apiInitializer((api) => {
     return;
   }
   api.addTrackedPostProperties("vsmod");
+  api.addTrackedTopicProperties("vsmod_subscription");
   api.addSaveableUserOption("vsmod_daily_email", { page: "emails" });
   api.renderInOutlet("after-topic-footer-buttons", VsmodSubscription);
   api.replaceIcon("notification.vsmod_update", "cubes");

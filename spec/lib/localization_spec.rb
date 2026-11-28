@@ -2,6 +2,7 @@
 
 require_relative "../unit_helper"
 require "yaml"
+require_relative "../../lib/discourse_vsmod/site_setting_labels"
 
 RSpec.describe DiscourseVsmod, vsmod_unit: true do
   def translations(group, locale)
@@ -42,7 +43,14 @@ RSpec.describe DiscourseVsmod, vsmod_unit: true do
 
   it "provides every literal client translation referenced by the interface" do
     files =
-      Dir[File.expand_path("../../assets/javascripts/**/*.{js,gjs}", __dir__)]
+      %w[assets admin/assets].flat_map do |directory|
+        Dir[
+          File.expand_path(
+            "../../#{directory}/javascripts/**/*.{js,gjs}",
+            __dir__
+          )
+        ]
+      end
     keys =
       files
         .flat_map do |file|
@@ -76,5 +84,41 @@ RSpec.describe DiscourseVsmod, vsmod_unit: true do
         File.read(File.expand_path("../../config/settings.yml", __dir__))
       )
     expect(settings.fetch("vsmod")).to have_key("vsmod_enabled")
+  end
+
+  it "provides localized titles and descriptions for every plugin setting" do
+    settings =
+      YAML.safe_load(
+        File.read(File.expand_path("../../config/settings.yml", __dir__))
+      ).fetch("vsmod")
+    %w[en zh_CN].each do |locale|
+      entries = translation_entries(translations("server", locale))
+      settings.each_key do |key|
+        expect(entries.fetch("vsmod.settings.#{key}")).not_to be_empty
+        expect(entries.fetch("site_settings.#{key}")).not_to be_empty
+      end
+    end
+  end
+
+  it "uses the current locale for plugin setting titles and delegates other titles" do
+    settings_class =
+      Class.new do
+        def self.humanized_names(name)
+          "Original #{name}"
+        end
+      end
+    settings_class.singleton_class.prepend(DiscourseVsmod::SiteSettingLabels)
+    %w[zh_CN en zh_CN].each do |locale|
+      I18n.with_locale(locale) do
+        expect(settings_class.humanized_names(:vsmod_enabled)).to eq(
+          translations("server", locale).dig(
+            "vsmod",
+            "settings",
+            "vsmod_enabled"
+          )
+        )
+        expect(settings_class.humanized_names(:title)).to eq("Original title")
+      end
+    end
   end
 end

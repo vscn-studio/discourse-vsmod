@@ -5,6 +5,7 @@ import { action } from "@ember/object";
 import { cancel, later } from "@ember/runloop";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import I18n, { i18n } from "discourse-i18n";
@@ -13,6 +14,11 @@ export default class VsmodEmailTest extends Component {
   @tracked email = "";
   @tracked sending = false;
   @tracked status = "";
+  @tracked failed = false;
+
+  logsUrl = getURL("/logs");
+  emailLogsUrl = getURL("/admin/email-logs");
+  sidekiqUrl = getURL("/sidekiq");
 
   willDestroy() {
     cancel(this.pollTimer);
@@ -29,6 +35,7 @@ export default class VsmodEmailTest extends Component {
     event.preventDefault();
     this.sending = true;
     this.status = "";
+    this.failed = false;
     try {
       const result = await ajax("/moddb/admin/test-email.json", {
         type: "POST",
@@ -54,15 +61,21 @@ export default class VsmodEmailTest extends Component {
       if (result.status === "queued") {
         this.pollTimer = later(this, () => this.pollStatus(token), 3000);
       } else {
-        this.status = i18n(
-          result.status === "sent"
-            ? "vsmod.test_email_sent"
-            : "vsmod.test_email_failed"
-        );
+        this.failed = result.status !== "sent";
+        this.status = this.failed
+          ? i18n("vsmod.test_email_failed")
+          : i18n("vsmod.test_email_sent");
+        if (this.failed && result.stage && result.error_class) {
+          this.status = i18n("vsmod.test_email_failed_detail", {
+            stage: i18n(`vsmod.test_email_stages.${result.stage}`),
+            error: result.error_class,
+          });
+        }
         this.sending = false;
       }
     } catch {
       this.status = i18n("vsmod.test_email_failed");
+      this.failed = true;
       this.sending = false;
     }
   }
@@ -89,6 +102,25 @@ export default class VsmodEmailTest extends Component {
             />
           </div>
           {{#if this.status}}<p role="status">{{this.status}}</p>{{/if}}
+          {{#if this.failed}}
+            <p class="vsmod-email-test__logs">
+              <a
+                href={{this.logsUrl}}
+                target="_blank"
+                rel="noopener noreferrer"
+              >{{i18n "vsmod.error_logs"}}</a>
+              <a
+                href={{this.emailLogsUrl}}
+                target="_blank"
+                rel="noopener noreferrer"
+              >{{i18n "vsmod.email_logs"}}</a>
+              <a
+                href={{this.sidekiqUrl}}
+                target="_blank"
+                rel="noopener noreferrer"
+              >{{i18n "vsmod.background_jobs"}}</a>
+            </p>
+          {{/if}}
         </form>
       </:body>
     </DModal>

@@ -5,14 +5,16 @@ module ::Jobs
     sidekiq_options queue: "low", retry: false
 
     def execute(args)
-      user = User.find_by(id: args[:user_id])
       status_key = "vsmod:test:#{args[:user_id]}:#{args[:token]}"
+      stage = "eligibility"
+      user = User.find_by(id: args[:user_id])
       unless user&.admin? &&
                ::DiscourseVsmod::EmailPolicy.allowed?(user, test: true)
         raise ::DiscourseVsmod::AiMetadata::Unavailable,
               I18n.t("vsmod.email_failed")
       end
       day = ::DiscourseVsmod::DailyDigest.zone.today - 1
+      stage = "catalog"
       unless ::DiscourseVsmod::CatalogEntry.available.exists?
         ::DiscourseVsmod::CatalogIndex.refresh
       end
@@ -30,11 +32,13 @@ module ::Jobs
       if rows.empty?
         raise ::DiscourseVsmod::Api::Error, I18n.t("vsmod.empty_index")
       end
+      stage = "translation"
       translated =
         rows.map do |row|
           ::DiscourseVsmod::AiMetadata.prepare(row, args[:locale])
         end
       I18n.with_locale(args[:locale]) do
+        stage = "delivery"
         message =
           ::DiscourseVsmod::DigestMailer.mod_digest(
             user,
@@ -50,8 +54,16 @@ module ::Jobs
         end
       end
       Discourse.cache.write(status_key, "sent", expires_in: 30.minutes)
-    rescue StandardError
-      Discourse.cache.write(status_key, "failed", expires_in: 30.minutes)
+    rescue StandardError => error
+      Rails.logger.error(
+        "[discourse-vsmod] Test email #{args[:token]} failed during #{stage}: " \
+          "#{error.class}: #{error.message}\n#{Array(error.backtrace).first(15).join("\n")}"
+      )
+      Discourse.cache.write(
+        status_key,
+        { status: "failed", stage: stage, error_class: error.class.name },
+        expires_in: 30.minutes
+      )
       raise
     end
   end

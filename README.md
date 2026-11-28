@@ -73,6 +73,8 @@ RAILS_ENV=development bundle exec rake db:migrate
 | `vsmod_category_id`             | 空       | 新建模组话题所属分类                       |
 | `vsmod_bot_username`            | `system` | 创建、同步首帖的已有账号                   |
 | `vsmod_download_cdn_host`       | 空       | 下载加速域名或 HTTP(S) 源地址              |
+| `vsmod_download_notice_html`    | 空       | CDN 下载确认弹窗的 HTML 提示               |
+| `vsmod_download_support_url`    | 空       | 下载确认弹窗中的赞助链接                   |
 | `vsmod_catalog_cache_minutes`   | `10`     | 列表缓存分钟数，范围 1–120                 |
 | `vsmod_sync_interval_minutes`   | `60`     | 项目同步间隔分钟数，范围 15–1440           |
 | `vsmod_daily_email_enabled`     | `false`  | 启用用户订阅的日报                         |
@@ -98,6 +100,18 @@ RAILS_ENV=development bundle exec rake db:migrate
 设置允许末尾 `/`，路径前缀、凭据、查询参数和片段会使配置无效。已有官方 `/download/` 链接保留路径、查询参数和片段。清空设置后使用快照中的上游地址。
 
 升级后，既有话题需同步一次以补齐文件编号，再刷新页面。缺少编号时使用快照地址。同步也会将旧快照中固化的 CDN 地址恢复为上游地址。
+
+CDN 下载会先显示确认弹窗。使用 `vsmod_download_notice_html` 编辑提示内容，支持段落、列表和链接，显示时会过滤不安全的 HTML。留空使用默认提示。`vsmod_download_support_url` 可填写完整的 HTTP(S) 赞助地址，留空隐藏赞助按钮。
+
+### 测试邮件排查
+
+插件详情页的“日报测试”可向指定邮箱发送测试邮件。失败时弹窗显示失败阶段、异常类型和日志入口，需要管理员账号访问。
+
+- `/logs` 查看错误详情，可搜索 `discourse-vsmod`、`VsmodTestEmail` 或 `AiMetadata`。
+- `/admin/email-logs` 查看已发送和跳过的邮件记录。
+- `/sidekiq` 查看后台任务排队情况。测试邮件任务关闭自动重试，失败后可能不会出现在重试列表中。
+
+AI 翻译阶段失败时，在 Discourse AI 设置中检查 `discourse_ai_enabled`、`ai_translation_enabled`、`ai_translation_short_text_translator_agent` 和对应模型，确认内容本地化支持语言已配置，以及模型连接和额度可用。邮件发送阶段失败时，查看邮件日志和 `/logs` 中的 SMTP 异常。
 
 ### AI 话题翻译
 

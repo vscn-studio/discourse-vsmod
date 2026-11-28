@@ -41,6 +41,8 @@ module ::DiscourseVsmod
           CatalogEntry.upsert_all(
             entries,
             unique_by: :asset_id,
+            # Both timestamps are supplied above, including updates on conflicts.
+            record_timestamps: false,
             update_only: %i[api_mod_id payload content_digest active updated_at]
           )
           CatalogEntry
