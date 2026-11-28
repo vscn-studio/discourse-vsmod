@@ -13,18 +13,11 @@ acceptance("Vintage Story mod library", function (needs) {
         semantic_search_enabled: true,
       })
     );
-    server.get("/discourse-ai/embeddings/semantic-search", (request) => {
+    server.get("/moddb/search-results.json", (request) => {
       if (request.queryParams.q.includes("error")) {
         return helper.response(429, { errors: ["Search rate limit reached"] });
       }
       return helper.response({
-        posts: request.queryParams.q.endsWith(" in:vsmod")
-          ? [{ topic_id: 55 }]
-          : [],
-      });
-    });
-    server.get("/moddb/search-results.json", () =>
-      helper.response({
         items: [
           {
             assetid: 12034,
@@ -33,12 +26,11 @@ acceptance("Vintage Story mod library", function (needs) {
             tags: [],
             downloads: 5,
             comments: 0,
-            topic_url: "/t/ai-matched-mod/55",
-            local_replies: 2,
+            topic_url: null,
           },
         ],
-      })
-    );
+      });
+    });
     server.get("/moddb/mods.json", (request) =>
       helper.response({
         items: [
@@ -76,10 +68,10 @@ acceptance("Vintage Story mod library", function (needs) {
     assert.true(currentURL().includes("open=12034"));
   });
 
-  test("uses native AI search and displays matching mod cards", async function (assert) {
+  test("displays a semantic match without a local topic", async function (assert) {
     await visit("/moddb?search_mode=semantic&q=help%20with%20farming");
     assert.dom(".vsmod-card__title").hasText("AI matched mod");
-    assert.dom(".vsmod-card").hasAttribute("href", "/t/ai-matched-mod/55");
+    assert.dom(".vsmod-card").hasAttribute("href", "/moddb?open=12034");
     assert.dom(".vsmod-catalog__search-hint").exists();
     assert.dom(".vsmod-catalog__tags").doesNotExist();
     assert.dom(".vsmod-catalog__pagination").doesNotExist();

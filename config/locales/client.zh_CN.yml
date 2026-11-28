@@ -7,6 +7,7 @@ zh_CN:
   js:
     vsmod:
       title: 复古物语模组库
+      sidebar_title: 模组库
       logo_placeholder: VS
       intro: 浏览复古物语官方模组，在本站话题中交流与评论。
       search: 搜索模组
@@ -15,7 +16,21 @@ zh_CN:
       semantic_search: AI 语义搜索
       semantic_unavailable: AI 语义搜索尚未启用，请检查 Discourse AI 的向量搜索设置。
       semantic_error: AI 搜索失败，请稍后重试。
-      semantic_hint: AI 按语义匹配已导入的模组话题，按相关性排序。结果取决于 Discourse AI 的向量索引。
+      semantic_hint: AI 按语义搜索官方模组库，包含尚未创建话题的项目。
+      indexing: "正在建立模组库索引（%{indexed}/%{total}），完成后可检索更多结果。"
+      daily_email: 通过邮件订阅新发布模组日报
+      daily_email_hint: 模组介绍经 AI 翻译后，按网站设置的时间发送。
+      mod_updates: 模组更新
+      follow_none: 未收藏
+      follow_silent: 收藏，不通知
+      follow_notifications: 收藏并站内通知
+      follow_email: 收藏并站内、邮件通知
+      updated: 模组已更新
+      test_email: 日报测试邮箱
+      send_test: 发送测试
+      test_email_queued: 正在准备 AI 翻译，发送结果将在此显示。
+      test_email_sent: 测试邮件已发送。
+      test_email_failed: 测试邮件发送失败，请检查 AI 配置、邮件日志和 Sidekiq 错误。
       game_version: 游戏版本
       any_version: 所有版本
       sort: 排序

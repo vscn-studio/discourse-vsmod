@@ -55,49 +55,74 @@ RSpec.describe "Vintage Story mod library" do
     )
   end
 
-  it "maps semantic matches to visible mod cards and excludes unrelated or hidden topics" do
-    allow_any_instance_of(DiscourseVsmod::CatalogController).to receive(
-      :semantic_search_enabled?
-    ).and_return(true)
+  it "returns unimported semantic matches and filters hidden topic mappings" do
+    unimported = detail.merge("assetid" => 12_035, "modid" => 891)
+    allow(DiscourseVsmod::SemanticCatalog).to receive(:search).with(
+      "farming tools"
+    ).and_return({ items: [unimported, detail] })
     sign_in(user)
     post "/moddb/projects/12034/topic.json"
     topic_id = response.parsed_body["topic_id"]
-    unrelated = Fabricate(:topic)
-    get "/moddb/search-results.json",
-        params: {
-          topic_ids: [unrelated.id, topic_id]
-        }
+    get "/moddb/search-results.json", params: { q: "farming tools" }
     expect(response.status).to eq(200)
     expect(response.parsed_body["items"].map { |item| item["assetid"] }).to eq(
-      [12_034]
+      [12_035, 12_034]
     )
     Topic.find(topic_id).first_post.update!(hidden: true)
-    get "/moddb/search-results.json", params: { topic_ids: [topic_id] }
-    expect(response.parsed_body["items"]).to eq([])
+    get "/moddb/search-results.json", params: { q: "farming tools" }
+    expect(response.parsed_body["items"].pluck("assetid")).to eq([12_035])
+    expect(response.parsed_body["items"].first["topic_url"]).to be_nil
   end
 
   it "rejects semantic result mapping when the AI integration is unavailable" do
-    allow_any_instance_of(DiscourseVsmod::CatalogController).to receive(
-      :semantic_search_enabled?
-    ).and_return(false)
-    get "/moddb/search-results.json", params: { topic_ids: [1] }
+    allow(DiscourseVsmod::SemanticCatalog).to receive(:enabled?).and_return(
+      false
+    )
+    get "/moddb/search-results.json", params: { q: "farming tools" }
     expect(response.status).to eq(403)
   end
 
   it "does not expose semantic results from a restricted category" do
-    allow_any_instance_of(DiscourseVsmod::CatalogController).to receive(
-      :semantic_search_enabled?
-    ).and_return(true)
+    allow(DiscourseVsmod::SemanticCatalog).to receive(:search).and_return(
+      { items: [detail] }
+    )
     sign_in(user)
     post "/moddb/projects/12034/topic.json"
-    topic_id = response.parsed_body["topic_id"]
     category.set_permissions(staff: :full)
     category.save!
 
-    get "/moddb/search-results.json", params: { topic_ids: [topic_id] }
+    get "/moddb/search-results.json", params: { q: "farming tools" }
 
     expect(response.status).to eq(200)
     expect(response.parsed_body["items"]).to eq([])
+  end
+
+  it "persists the four release preferences on the mod topic" do
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    id = response.parsed_body.fetch("topic_id")
+    [1, 2, 3, 0].each do |level|
+      put "/moddb/projects/12034/subscription.json", params: { level: level }
+      expect(response.status).to eq(200)
+      get "/t/#{id}.json"
+      expect(response.parsed_body.fetch("vsmod_subscription")).to eq(
+        { "asset_id" => 12_034, "level" => level }
+      )
+    end
+    expect(DiscourseVsmod::Subscription.where(user: user)).to be_empty
+    put "/moddb/projects/12034/subscription.json", params: { level: 4 }
+    expect(response.status).to eq(400)
+    category.set_permissions(staff: :full)
+    category.save!
+    put "/moddb/projects/12034/subscription.json", params: { level: 3 }
+    expect(response.status).to eq(403)
+  end
+
+  it "saves the daily email preference through the standard user update" do
+    sign_in(user)
+    put "/u/#{user.username}.json", params: { vsmod_daily_email: true }
+    expect(response.status).to eq(200)
+    expect(user.user_option.reload.vsmod_daily_email).to eq(true)
   end
 
   it "creates one bot topic per page and reuses it on subsequent clicks" do

@@ -17,3 +17,32 @@ vsmod:
     default: 60
     min: 15
     max: 1440
+  vsmod_daily_email_enabled:
+    default: false
+    client: true
+  vsmod_daily_email_timezone:
+    default: UTC
+    validator: VsmodTimezoneValidator
+  vsmod_daily_email_hour:
+    default: 8
+    min: 0
+    max: 23
+  vsmod_email_activity_mode:
+    default: always
+    type: enum
+    choices:
+      - always
+      - away
+      - active
+  vsmod_email_activity_hours:
+    default: 24
+    min: 1
+    max: 8760
+  vsmod_email_max_inactive_days:
+    default: -1
+    min: -1
+    max: 36500
+  vsmod_embedding_batch_size:
+    default: 20
+    min: 1
+    max: 200

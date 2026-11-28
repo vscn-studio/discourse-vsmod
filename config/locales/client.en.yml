@@ -7,6 +7,7 @@ en:
   js:
     vsmod:
       title: VintageStory ModDB
+      sidebar_title: ModDB
       logo_placeholder: VS
       intro: Browse official Vintage Story mods and discuss them in local topics.
       search: Search mods
@@ -15,7 +16,21 @@ en:
       semantic_search: AI semantic search
       semantic_unavailable: AI semantic search is unavailable. Check the Discourse AI embedding settings.
       semantic_error: AI search failed. Please try again later.
-      semantic_hint: AI matches imported mod topics by meaning, ordered by relevance. Results depend on the Discourse AI embedding index.
+      semantic_hint: AI searches the official catalog by meaning, including projects without local topics.
+      indexing: "Indexing the catalog (%{indexed}/%{total}). More results become available as indexing progresses."
+      daily_email: Email me a daily digest of newly published mods
+      daily_email_hint: AI-translated mod introductions, delivered on the site's daily schedule.
+      mod_updates: Mod updates
+      follow_none: Not favorited
+      follow_silent: Favorite silently
+      follow_notifications: Favorite with site notifications
+      follow_email: Favorite with notifications and email
+      updated: Mod updated
+      test_email: Test digest email
+      send_test: Send test
+      test_email_queued: Preparing AI translation. The result will appear here.
+      test_email_sent: Test email sent.
+      test_email_failed: Test email failed. Check the AI configuration, email logs, and Sidekiq errors.
       game_version: Game version
       any_version: All versions
       sort: Sort by

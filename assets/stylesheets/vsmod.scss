@@ -854,3 +854,52 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.vsmod-subscription {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em 0.75em;
+  margin-block: 1em;
+
+  label {
+    margin: 0;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  .select-kit {
+    width: min(100%, 22em);
+  }
+}
+
+.vsmod-email-test {
+  max-width: 30em;
+
+  label {
+    display: block;
+    margin-bottom: 0.4em;
+    font-size: var(--font-down-1);
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+
+    input {
+      flex: 1 1 12em;
+      min-width: 0;
+      margin: 0;
+    }
+
+    .btn {
+      white-space: nowrap;
+    }
+  }
+
+  p {
+    margin-block: 0.5em 0;
+    font-size: var(--font-down-1);
+  }
+}

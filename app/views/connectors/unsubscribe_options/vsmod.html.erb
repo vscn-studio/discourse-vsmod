@@ -1,0 +1,3 @@
+<% if @type == "vsmod_daily" || @type == "vsmod_update" %>
+  <p><%= t("vsmod.mail.unsubscribe_#{@type == 'vsmod_daily' ? 'daily' : 'updates'}") %></p>
+<% end %>

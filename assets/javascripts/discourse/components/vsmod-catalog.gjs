@@ -403,6 +403,13 @@ export default class VsmodCatalog extends Component {
         {{#if @model.semantic}}<p class="vsmod-catalog__search-hint">{{i18n
               "vsmod.semantic_hint"
             }}</p>{{/if}}
+        {{#if @model.indexing}}
+          <p class="vsmod-catalog__search-hint" role="status">{{i18n
+              "vsmod.indexing"
+              indexed=@model.indexed
+              total=@model.catalog_total
+            }}</p>
+        {{/if}}
         <p role="status">{{this.resultText}}</p>
         <div class="vsmod-catalog__grid" aria-busy={{this.opening}}>
           {{#each @model.items key="assetid" as |item|}}<VsmodCard

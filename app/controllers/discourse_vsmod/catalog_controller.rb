@@ -29,72 +29,36 @@ module ::DiscourseVsmod
         1.minute
       ).performed!
       result = Catalog.new.list(params)
-      projects =
-        Project
-          .where(asset_id: result[:items].map { |item| item["assetid"] })
-          .includes(topic: :first_post)
-          .index_by(&:asset_id)
-      result[:items] = result[:items].map do |item|
-        project = projects[item["assetid"].to_i]
-        topic = project&.topic
-        post = topic&.first_post
-        visible =
-          topic && post && !post.hidden? && !post.trashed? && topic.visible? &&
-            guardian.can_see?(topic)
-        item.merge(
-          "logo" => Content.safe_url(item["logo"]),
-          "topic_url" => visible ? topic.relative_url : nil,
-          "topic_unavailable" => project.present? && !visible,
-          "local_replies" => visible ? [topic.posts_count - 1, 0].max : nil
-        )
-      end
+      result[:items], result[:translation_pending] = cards(result[:items])
       render json: result
     end
 
     def filters
       render json:
                Catalog.new.filters.merge(
-                 "semantic_search_enabled" => semantic_search_enabled?
+                 "semantic_search_enabled" => SemanticCatalog.enabled?
                )
     end
 
     def search_results
-      raise Discourse::InvalidAccess unless semantic_search_enabled?
-      ids =
-        Array(params[:topic_ids]).take(100).map(&:to_i).select(&:positive?).uniq
-      projects =
-        Project
-          .where(topic_id: ids)
-          .includes(topic: :first_post)
-          .index_by(&:topic_id)
-      items =
-        ids.filter_map do |id|
-          project = projects[id]
-          topic = project&.topic
-          post = topic&.first_post
-          unless topic && post && !post.hidden? && !post.trashed? &&
-                   topic.visible? && guardian.can_see?(topic)
-            next
-          end
-          snapshot = project.snapshot
-          {
-            "assetid" => project.asset_id,
-            "name" => snapshot["name"],
-            "author" => snapshot["author"],
-            "logo" => Content.safe_url(snapshot["logo"]),
-            "summary" =>
-              Nokogiri::HTML5
-                .fragment(snapshot["description_cooked"].to_s)
-                .text
-                .truncate(240),
-            "tags" => snapshot["tags"],
-            "downloads" => snapshot["downloads"],
-            "comments" => snapshot["comments"],
-            "topic_url" => topic.relative_url,
-            "local_replies" => [topic.posts_count - 1, 0].max
-          }
-        end
-      render json: { items: items }
+      RateLimiter.new(
+        current_user,
+        "vsmod-semantic:#{request.remote_ip}",
+        10,
+        1.minute
+      ).performed!
+      unless current_user
+        RateLimiter.new(
+          nil,
+          "semantic-search-anon-global",
+          60,
+          1.minute
+        ).performed!
+      end
+      result = SemanticCatalog.search(params[:q])
+      result[:items], result[:translation_pending] =
+        cards(result[:items], exclude_unavailable: true)
+      render json: result
     end
 
     def authors
@@ -114,11 +78,35 @@ module ::DiscourseVsmod
 
     private
 
-    def semantic_search_enabled?
-      defined?(::DiscourseAi::Embeddings::SemanticSearch) &&
-        SiteSetting.discourse_ai_enabled &&
-        SiteSetting.ai_embeddings_semantic_search_enabled &&
-        ::DiscourseAi::Embeddings.enabled?
+    def cards(items, exclude_unavailable: false)
+      pending = false
+      locale = AiMetadata.locale_for(current_user)
+      translations = AiMetadata.lookup(items, locale)
+      projects =
+        Project
+          .where(asset_id: items.map { |item| item["assetid"] })
+          .includes(topic: :first_post)
+          .index_by(&:asset_id)
+      rows =
+        items.filter_map do |item|
+          project = projects[item["assetid"].to_i]
+          topic = project&.topic
+          post = topic&.first_post
+          visible =
+            topic && post && !post.hidden? && !post.trashed? &&
+              topic.visible? && guardian.can_see?(topic)
+          next if exclude_unavailable && project && !visible
+          translated, missing = AiMetadata.cached(item, translations)
+          AiMetadata.enqueue(item, locale) if missing
+          pending ||= missing
+          translated.merge(
+            "logo" => Content.safe_url(item["logo"]),
+            "topic_url" => visible ? topic.relative_url : nil,
+            "topic_unavailable" => project.present? && !visible,
+            "local_replies" => visible ? [topic.posts_count - 1, 0].max : nil
+          )
+        end
+      [rows, pending]
     end
   end
 end

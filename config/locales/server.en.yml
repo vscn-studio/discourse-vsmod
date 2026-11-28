@@ -6,6 +6,13 @@ en:
     vsmod_download_cdn_host: Optional download acceleration domain or origin, e.g. cdn.example.com or https://cdn.example.com. Supports ports. Proxies the official /download/ route using file IDs. Sync existing topics to populate their file IDs.
     vsmod_catalog_cache_minutes: Cache duration for official mod lists, in minutes.
     vsmod_sync_interval_minutes: Sync interval for imported projects, in minutes; scheduled every five minutes.
+    vsmod_daily_email_enabled: Allow users to subscribe to the new-mod daily digest in their email preferences. Requires Discourse AI translation.
+    vsmod_daily_email_timezone: Time zone for calendar days and digest delivery, e.g. UTC or Asia/Shanghai.
+    vsmod_daily_email_hour: Hour (0–23) to send the previous calendar day's new mods, in the configured time zone.
+    vsmod_email_activity_mode: "Daily and mod-update email activity rule. always sends regardless of recent visits, away sends after inactivity, active sends only to recent visitors."
+    vsmod_email_activity_hours: Hours defining recent visits for the away and active email rules.
+    vsmod_email_max_inactive_days: "Suppress daily and update emails after this many days without a visit. -1 uses suppress_digest_email_after_days, 0 removes this limit."
+    vsmod_embedding_batch_size: Maximum catalog embeddings generated per minute using the Discourse AI model. Includes projects without topics and consumes the configured provider's quota.
   vsmod:
     invalid_bot: Configure an active bot account that is neither suspended nor silenced.
     invalid_category: Configure an existing category for mod topics first.
@@ -18,3 +25,18 @@ en:
     original: Official mod page
     changelog: Changelog
     author_line: "Author: %{author}"
+    ai_required: Configure and enable Discourse AI short-text translation first.
+    translation_failed: AI translation failed. Email delivery will be retried.
+    email_failed: Email delivery failed. Check the email logs.
+    empty_index: The mod catalog is still empty. Wait for the catalog synchronization job.
+    invalid_timezone: Enter a valid time zone, such as UTC or Asia/Shanghai.
+    mail:
+      daily_subject: "[%{site}] Mod digest · %{date}"
+      daily_heading: "New mods · %{date}"
+      update_subject: "[%{site}] Mod updates"
+      update_heading: Mod updates
+      open: View mod
+      preferences: Email preferences
+      unsubscribe: Unsubscribe
+      unsubscribe_daily: Unsubscribe from the new-mod daily digest.
+      unsubscribe_updates: Stop mod update emails and keep site notifications for your favorites.

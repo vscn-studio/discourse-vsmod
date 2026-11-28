@@ -14,6 +14,7 @@ Bring official Vintage Story mod cards, bot-authored introductions, and local di
 - Use Discourse replies, permissions, and moderation, with official comment counts shown on cards.
 - Sync descriptions and files while preserving replies and revision history, without bumping topics.
 - Provide Simplified Chinese and English interfaces, with Discourse AI topic translation and semantic search integration.
+- Subscribe to a daily digest of new projects and select favorites, in-site update notifications, and email notifications per mod.
 
 **One official project page maps to one local topic.** A page can contain multiple in-game mod identifiers or none at all. Topic mapping uses the official page ID, `assetid`.
 
@@ -66,14 +67,27 @@ Search for `vsmod` in the administrator site settings, or open the VintageStory 
 2. Set `vsmod_bot_username` to an existing bot account. The default is `system`. The account needs permission to create topics in the destination category and keep editing their first posts.
 3. Enable `vsmod_enabled`, then visit `/moddb` or select VintageStory ModDB in the sidebar.
 
-| Setting                       | Default  | Purpose                                             |
-| ----------------------------- | -------- | --------------------------------------------------- |
-| `vsmod_enabled`               | `false`  | Enable the page, endpoints, and sync                |
-| `vsmod_category_id`           | Empty    | Category for newly created mod topics               |
-| `vsmod_bot_username`          | `system` | Existing account that creates and syncs first posts |
-| `vsmod_download_cdn_host`     | Empty    | Download acceleration domain or HTTP(S) origin      |
-| `vsmod_catalog_cache_minutes` | `10`     | Catalog cache duration, 1–120 minutes               |
-| `vsmod_sync_interval_minutes` | `60`     | Project sync interval, 15–1440 minutes              |
+| Setting                         | Default  | Purpose                                                         |
+| ------------------------------- | -------- | --------------------------------------------------------------- |
+| `vsmod_enabled`                 | `false`  | Enable the page, endpoints, and sync                            |
+| `vsmod_category_id`             | Empty    | Category for newly created mod topics                           |
+| `vsmod_bot_username`            | `system` | Existing account that creates and syncs first posts             |
+| `vsmod_download_cdn_host`       | Empty    | Download acceleration domain or HTTP(S) origin                  |
+| `vsmod_catalog_cache_minutes`   | `10`     | Catalog cache duration, 1–120 minutes                           |
+| `vsmod_sync_interval_minutes`   | `60`     | Project sync interval, 15–1440 minutes                          |
+| `vsmod_daily_email_enabled`     | `false`  | Enable the opt-in daily digest                                  |
+| `vsmod_daily_email_timezone`    | `UTC`    | Time zone for digest dates and delivery                         |
+| `vsmod_daily_email_hour`        | `8`      | Delivery hour for the previous day's new projects               |
+| `vsmod_email_activity_mode`     | `always` | Send always, after absence, or to recently active users         |
+| `vsmod_email_activity_hours`    | `24`     | Activity threshold in hours                                     |
+| `vsmod_email_max_inactive_days` | `-1`     | Maximum inactive days, -1 inherits the Discourse digest setting |
+| `vsmod_embedding_batch_size`    | `20`     | Projects processed per semantic indexing job                    |
+
+### Daily digest and mod updates
+
+Users can subscribe to the digest in their email preferences. The digest uses the official project creation time as its publication date and includes projects created on the previous day in the configured time zone. Administrators can enter a test address and send a test email from the plugin details page. The topic footer offers no favorite, a silent favorite, a favorite with in-site notifications, or a favorite with both notifications and email.
+
+Digest and update emails use Discourse summary email styling and translate names, summaries, and tags into the user's language through Discourse AI. Enable AI translation and configure a short-text translation agent and credits. Failed translations are retried and pending deliveries expire after three days. Site email restrictions, user preferences, and access permissions apply.
 
 ### Download acceleration
 
@@ -101,9 +115,9 @@ Enable the following Discourse AI settings and configure a valid `ai_embeddings_
 - `ai_embeddings_enabled`
 - `ai_embeddings_semantic_search_enabled`
 
-A search mode selector appears beside the catalog search field. Select AI semantic search and enter a natural-language request to find relevant mods. Search covers local mod topics with generated embeddings and orders matches by relevance. Use the AI plugin to backfill embeddings for existing topics.
+A search mode selector appears beside the catalog search field. Select AI semantic search and enter a natural-language request to find relevant mods. Background jobs build embeddings in batches for the full official catalog, including projects without local topics, and order results by relevance.
 
-Requests use the AI plugin's native endpoint with its cache, HyDE configuration, rate limits, and access checks. Keyword mode uses the official API's filtering and sorting. The search mode is stored in the URL.
+Embeddings use the model configured in Discourse AI. Model or catalog content changes trigger reindexing. Keyword mode uses the official API's filtering and sorting. The search mode is stored in the URL.
 
 ## Usage and synchronization
 

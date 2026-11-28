@@ -19,6 +19,19 @@ end
 module Api
 end
 
+class UserNotifications
+  def self.helper(*)
+  end
+end
+
+module UserNotificationsHelper
+end
+
+module EmailControllerHelper
+  class BaseEmailUnsubscriber
+  end
+end
+
 module DiscourseVsmod
   PLUGIN_NAME = "discourse-vsmod"
 end

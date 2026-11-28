@@ -1,0 +1,29 @@
+<div class="summary-email">
+  <%= render_digest_header %>
+  <table role="presentation" width="100%" class="body digest-content with-dir" style="background:#f3f3f3;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;">
+    <tr>
+      <td></td>
+      <td width="650" style="padding:16px;">
+        <h1 style="font-size:22px;font-weight:600;"><%= @heading %></h1>
+        <% @rows.each do |row| %>
+          <table role="presentation" width="100%" class="digest-topic" style="background:#fff;margin-bottom:16px;">
+            <tr>
+              <td style="padding:20px;overflow-wrap:anywhere;">
+                <h2 class="digest-topic-title" style="font-size:18px;margin:0 0 8px;"><a href="<%= row["url"] %>"><%= row["name"] %></a></h2>
+                <p style="color:#666;margin:0 0 12px;"><%= row["author"] %></p>
+                <% if row["versions"].present? %><p><%= row["versions"] %></p><% end %>
+                <p style="margin:0 0 16px;white-space:pre-line;"><%= row["summary"] %></p>
+                <% if Array(row["tags"]).present? %><p style="color:#666;"><%= Array(row["tags"]).join(" · ") %></p><% end %>
+                <a class="digest-button with-accent-colors" style="display:inline-block;padding:8px 16px;text-decoration:none;" href="<%= row["url"] %>"><%= t("vsmod.mail.open") %></a>
+              </td>
+            </tr>
+          </table>
+        <% end %>
+        <p><a href="<%= @preferences_url %>"><%= t("vsmod.mail.preferences") %></a></p>
+        <% if @unsubscribe_key %><p><a href="<%= Discourse.base_url %>/email/unsubscribe/<%= @unsubscribe_key %>"><%= t("vsmod.mail.unsubscribe") %></a></p><% end %>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+  <%= render partial: "user_notifications/digest/styles" %>
+</div>

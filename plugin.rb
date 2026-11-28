@@ -10,6 +10,7 @@
 enabled_site_setting :vsmod_enabled
 register_asset "stylesheets/vsmod.scss"
 register_svg_icon "cubes"
+register_svg_icon "far-star"
 
 module ::DiscourseVsmod
   PLUGIN_NAME = "discourse-vsmod"
@@ -18,6 +19,31 @@ end
 require_relative "lib/discourse_vsmod/engine"
 
 after_initialize do
+  UserUpdater::OPTION_ATTR.push(:vsmod_daily_email)
+  add_to_serializer(:user_option, :vsmod_daily_email) do
+    object.vsmod_daily_email
+  end
+  register_email_unsubscriber("vsmod_daily", DiscourseVsmod::EmailUnsubscriber)
+  register_email_unsubscriber("vsmod_update", DiscourseVsmod::EmailUnsubscriber)
+
+  add_to_serializer(
+    :topic_view,
+    :vsmod_subscription,
+    include_condition: -> { SiteSetting.vsmod_enabled && scope.user.present? }
+  ) do
+    project = object.topic.vsmod_project
+    if project
+      {
+        asset_id: project.asset_id,
+        level:
+          DiscourseVsmod::Subscription.find_by(
+            user_id: scope.user.id,
+            project_id: project.id
+          )&.level || 0
+      }
+    end
+  end
+
   register_search_advanced_filter(/\Ain:vsmod\z/) do |posts|
     posts.where(topic_id: DiscourseVsmod::Project.select(:topic_id))
   end

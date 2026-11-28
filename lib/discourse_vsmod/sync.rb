@@ -47,14 +47,17 @@ module ::DiscourseVsmod
             )
           raise Api::Error, "Could not revise managed first post" unless success
         end
-        project.update!(
-          snapshot: content.snapshot,
-          content_digest: content.digest,
-          source_available: true,
-          synced_at: Time.now.utc,
-          next_sync_at: Project.next_sync,
-          last_error: nil
-        )
+        Project.transaction do
+          ModUpdates.record(project, project.snapshot, content.snapshot)
+          project.update!(
+            snapshot: content.snapshot,
+            content_digest: content.digest,
+            source_available: true,
+            synced_at: Time.now.utc,
+            next_sync_at: Project.next_sync,
+            last_error: nil
+          )
+        end
       rescue Api::NotFound => e
         project&.update!(
           source_available: false,

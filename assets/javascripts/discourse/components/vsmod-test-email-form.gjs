@@ -1,0 +1,91 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { on } from "@ember/modifier";
+import { action } from "@ember/object";
+import { cancel, later } from "@ember/runloop";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
+import DButton from "discourse/ui-kit/d-button";
+import I18n, { i18n } from "discourse-i18n";
+
+export default class VsmodEmailTest extends Component {
+  @tracked email = "";
+  @tracked sending = false;
+  @tracked status = "";
+
+  willDestroy() {
+    cancel(this.pollTimer);
+    super.willDestroy(...arguments);
+  }
+
+  @action
+  changeEmail(event) {
+    this.email = event.target.value;
+  }
+
+  @action
+  async send(event) {
+    event.preventDefault();
+    this.sending = true;
+    this.status = "";
+    try {
+      const result = await ajax("/moddb/admin/test-email.json", {
+        type: "POST",
+        data: {
+          email: this.email,
+          locale: I18n.currentLocale(),
+        },
+      });
+      this.status = i18n("vsmod.test_email_queued");
+      this.pollStatus(result.token);
+    } catch (error) {
+      popupAjaxError(error);
+      this.sending = false;
+    }
+  }
+
+  async pollStatus(token) {
+    try {
+      const result = await ajax(`/moddb/admin/test-email/${token}.json`);
+      if (this.isDestroying || this.isDestroyed) {
+        return;
+      }
+      if (result.status === "queued") {
+        this.pollTimer = later(this, () => this.pollStatus(token), 3000);
+      } else {
+        this.status = i18n(
+          result.status === "sent"
+            ? "vsmod.test_email_sent"
+            : "vsmod.test_email_failed"
+        );
+        this.sending = false;
+      }
+    } catch {
+      this.status = i18n("vsmod.test_email_failed");
+      this.sending = false;
+    }
+  }
+
+  <template>
+    <form class="vsmod-email-test" {{on "submit" this.send}}>
+      <label for="vsmod-test-email">{{i18n "vsmod.test_email"}}</label>
+      <div class="vsmod-email-test__controls">
+        <input
+          id="vsmod-test-email"
+          type="email"
+          required
+          value={{this.email}}
+          {{on "input" this.changeEmail}}
+        />
+        <DButton
+          @type="submit"
+          @label="vsmod.send_test"
+          @isLoading={{this.sending}}
+          @disabled={{this.sending}}
+          class="btn-default"
+        />
+      </div>
+      {{#if this.status}}<p role="status">{{this.status}}</p>{{/if}}
+    </form>
+  </template>
+}

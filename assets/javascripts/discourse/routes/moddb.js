@@ -1,4 +1,5 @@
 import { action } from "@ember/object";
+import { cancel, later } from "@ember/runloop";
 import { ajax } from "discourse/lib/ajax";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
@@ -29,26 +30,17 @@ export default class ModdbRoute extends DiscourseRoute {
             filters,
           };
         }
-        let items = [];
+        let result = { items: [] };
         if (params.q?.trim()) {
-          const results = await ajax(
-            "/discourse-ai/embeddings/semantic-search",
-            {
-              data: { q: `${params.q.trim()} in:vsmod` },
-            }
-          );
-          const topicIds = (results.posts || []).map((post) => post.topic_id);
-          if (topicIds.length) {
-            ({ items } = await ajax("/moddb/search-results.json", {
-              data: { topic_ids: topicIds },
-            }));
-          }
+          result = await ajax("/moddb/search-results.json", {
+            data: { q: params.q.trim() },
+          });
         }
         return {
-          items,
-          total: items.length,
+          ...result,
+          total: result.items.length,
           page: 1,
-          per_page: Math.max(items.length, 1),
+          per_page: Math.max(result.items.length, 1),
           filters,
           semantic: true,
         };
@@ -74,6 +66,22 @@ export default class ModdbRoute extends DiscourseRoute {
 
   titleToken() {
     return i18n("vsmod.title");
+  }
+
+  afterModel(model) {
+    cancel(this.translationRefresh);
+    if (model.translation_pending || model.indexing) {
+      this.translationRefresh = later(
+        this,
+        this.refresh,
+        model.translation_pending ? 15000 : 60000
+      );
+    }
+  }
+
+  deactivate() {
+    cancel(this.translationRefresh);
+    super.deactivate(...arguments);
   }
 
   @action

@@ -1,0 +1,17 @@
+<%= @heading %>
+
+<% @rows.each do |row| %>
+<%= row["name"] %>
+<%= row["author"] %>
+<%= row["versions"] %>
+<%= row["summary"] %>
+<%= Array(row["tags"]).join(" · ") %>
+<%= row["url"] %>
+
+<% end %>
+<%= t("vsmod.mail.preferences") %>
+<%= @preferences_url %>
+<% if @unsubscribe_key %>
+<%= t("vsmod.mail.unsubscribe") %>
+<%= Discourse.base_url %>/email/unsubscribe/<%= @unsubscribe_key %>
+<% end %>
