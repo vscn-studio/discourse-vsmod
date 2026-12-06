@@ -87,7 +87,14 @@ module ::DiscourseVsmod
       row =
         delivery
           .payload
-          .slice("name", "summary", "author", "tags", "versions")
+          .slice(
+            "name",
+            "summary",
+            "author",
+            "tags",
+            "versions",
+            "release_notes"
+          )
           .merge("url" => project.topic.url)
       send_email(delivery, user, [row], "update", nil) do |translated|
         still_following = Subscription.exists?(id: subscription.id, level: 3)

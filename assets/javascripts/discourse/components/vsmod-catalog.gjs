@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
@@ -16,7 +16,7 @@ import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import { i18n } from "discourse-i18n";
-import { localizeDate, localizeMetadata } from "../lib/vsmod-localization";
+import { localizeDate, tagLabel } from "../lib/vsmod-localization";
 import VsmodCard from "./vsmod-card";
 
 export default class VsmodCatalog extends Component {
@@ -56,6 +56,10 @@ export default class VsmodCatalog extends Component {
     return this.args.applyFilters({
       ...this.args.filterData,
       category,
+      tags:
+        (category === "modpacks") === this.isModpacks
+          ? this.args.filterData.tags
+          : "",
       search_mode:
         category === "modpacks" ? "keyword" : this.args.filterData.search_mode,
     });
@@ -95,12 +99,22 @@ export default class VsmodCatalog extends Component {
     );
   }
 
+  @cached
   get tagOptions() {
-    return this.args.model.filters.tags.map((tag) => ({
-      ...tag,
-      value: String(tag.tagid),
-      localizedName: localizeMetadata(tag.name, "tag_names"),
+    return (this.args.model.filters?.tags ?? []).map((tag) => ({
+      id: String(tag.tagid),
+      source: tag.name,
+      name: this.isModpacks
+        ? tag.name
+        : tagLabel(tag.name, tag.translated_name),
     }));
+  }
+
+  @cached
+  get tagsByName() {
+    return new Map(
+      this.tagOptions.map((tag) => [tag.source.toLowerCase(), tag])
+    );
   }
 
   get previousPage() {
@@ -197,7 +211,7 @@ export default class VsmodCatalog extends Component {
   @action
   chooseTags(values) {
     this.selectedTags = (values || []).map((value) =>
-      String(typeof value === "object" ? value.value : value)
+      String(typeof value === "object" ? value.id : value)
     );
   }
 
@@ -350,9 +364,6 @@ export default class VsmodCatalog extends Component {
                 <MultiSelect
                   @id="vsmod-tags-select"
                   @content={{this.tagOptions}}
-                  @valueProperty="value"
-                  @nameProperty="localizedName"
-                  @labelProperty="localizedName"
                   @value={{this.selectedTagIds}}
                   @onChange={{this.chooseTags}}
                   @options={{hash
@@ -504,6 +515,8 @@ export default class VsmodCatalog extends Component {
         <div class="vsmod-catalog__grid" aria-busy={{this.opening}}>
           {{#each @model.items key="assetid" as |item|}}<VsmodCard
               @item={{item}}
+              @category={{this.selectedCategory}}
+              @tagsByName={{this.tagsByName}}
               @onOpen={{this.openCard}}
             />{{else}}<p>{{i18n
                 (if this.isModpacks "vsmod.modpack.empty" "vsmod.empty")

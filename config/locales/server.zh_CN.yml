@@ -47,6 +47,8 @@ zh_CN:
     untitled_project: 未命名模组项目
     original: 官方模组页面
     changelog: 更新日志
+    description: 模组介绍
+    content_translation_failed: 翻译暂时不可用，请稍后重试。
     author_line: "作者：%{author}"
     ai_required: 请先配置并启用 Discourse AI 短文本翻译。
     translation_failed: AI 翻译失败，邮件将稍后重试。
@@ -56,8 +58,19 @@ zh_CN:
     mail:
       daily_subject: "[%{site}] 模组日报 · %{date}"
       daily_heading: "新发布模组 · %{date}"
-      update_subject: "[%{site}] 模组更新"
+      daily_intro:
+        one: "本期收录 %{count} 个新模组。"
+        other: "本期收录 %{count} 个新模组。"
+      test_subject: "[%{site}] 模组日报预览"
+      test_heading: 模组日报预览
+      update_subject: "[%{site}] %{name} · 版本更新"
       update_heading: 模组更新
+      update_intro: 你关注的模组发布了新版本。
+      mod_ids: "模组 ID：%{ids}"
+      game_versions: "兼容游戏版本：%{versions}"
+      tags: "标签：%{tags}"
+      no_changelog: 作者未填写此文件的更新说明。
+      open_release: 前往模组话题查看版本
       open: 查看模组
       preferences: 邮件偏好
       unsubscribe: 退订

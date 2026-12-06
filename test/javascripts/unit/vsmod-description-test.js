@@ -1,8 +1,9 @@
 import { module, test } from "qunit";
-import {
-  cleanDescription,
-  translatedChangelogs,
-} from "discourse/plugins/discourse-vsmod/discourse/lib/vsmod-description";
+import { topicContent } from "discourse/plugins/discourse-vsmod/discourse/lib/vsmod-description";
+
+function cleanDescription(cooked, project) {
+  return topicContent(cooked, project).cooked;
+}
 
 module("Unit | Vintage Story description cleanup", function (hooks) {
   hooks.beforeEach(function () {
@@ -61,17 +62,26 @@ module("Unit | Vintage Story description cleanup", function (hooks) {
     const cooked = description + logs + this.footer;
     assert.strictEqual(cleanDescription(cooked, this.project), description);
     assert.strictEqual(
-      translatedChangelogs(cooked, this.project).changelogs[101],
+      topicContent(cooked, this.project).changelogs[101],
       "<h2>更改</h2><p>修复错误</p>"
     );
-    assert.deepEqual(
-      translatedChangelogs(description, this.project).changelogs,
-      {}
-    );
+    assert.deepEqual(topicContent(description, this.project).changelogs, {});
     assert.strictEqual(
       cleanDescription(description + logs, this.project),
       description
     );
+  });
+
+  test("separates generated metadata from the translated introduction and identifies excerpts", function (assert) {
+    for (const suffix of ["", "-excerpt"]) {
+      const marker = `<p><a href="${this.project.official_url}#vsmod-description${suffix}">介绍</a></p>`;
+      const result = topicContent(
+        `<p>作者</p><p><img src="/logo.png"></p>${marker}<h2>正文</h2>${this.footer}`,
+        this.project
+      );
+      assert.strictEqual(result.cooked, "<h2>正文</h2>");
+      assert.strictEqual(result.excerpt, Boolean(suffix));
+    }
   });
 
   test("removes the current source footer while keeping authored content", function (assert) {

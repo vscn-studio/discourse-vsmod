@@ -8,6 +8,8 @@ en:
     vsmod:
       title: VintageStory ModDB
       sidebar_title: ModDB
+      show_original: View original
+      translate_content: Translate
       logo_placeholder: VS
       intro: Browse official Vintage Story mods and discuss them in local topics.
       search: Search mods
@@ -188,66 +190,215 @@ en:
       tag_names:
         accessibility: Accessibility
         addon: Addon
+        age_of_seraphs: Age of Seraphs
+        airship: Airship
+        alcohol: Alcohol
+        alpha: Alpha
+        ancient_tools: Ancient Tools
         animals: Animals
         armor: Armor
+        attr: attr
         audio: Audio
         automation: Automation
+        behavior: Behavior
+        bell: Bell
+        beta: Beta
+        biodiversity: Biodiversity
+        boat: Boat
+        bonk: Bonk
+        bonus: Bonus
+        bosses: Bosses
+        brony: Brony
         building: Building
+        camera: Camera
+        cave_gen: Cave Gen
+        cctv: CCTV
+        chat: Chat
+        cheat: Cheat
+        chisel: Chisel
+        chutes: Chutes
+        claims: Claims
+        classes: Classes
         client: Client
         clientside: Clientside
         clothing: Clothing
+        cloud: Cloud
+        code: Code
+        collect: Collect
+        collectables: Collectables
         combat: Combat
         compatibility: Compatibility
+        compilation: Compilation
+        confession: Confession
+        construction: Construction
         cosmetics: Cosmetics
         crafting: Crafting
         creatures: Creatures
+        dead: Dead
         decoration: Decoration
         difficulty: Difficulty
+        donions: Donions
+        dragons: Dragons
+        drink: Drink
+        dwarf: Dwarf
         economy: Economy
+        elf: Elf
+        entity_logic_ai: Entity Logic(AI)
+        ergonomic: Ergonomic
         exploration: Exploration
+        fantasy: Fantasy
         farming: Farming
+        fashion: Fashion
+        fealism: Fealism
+        feverstone: Feverstone
+        firepit: Firepit
         fix: Fix
+        flight: Flight
+        flora: Flora
+        foliage: Foliage
         food: Food
+        foraging: Foraging
+        fruit_trees: Fruit Trees
+        fuel: Fuel
+        fun: Fun
         furniture: Furniture
+        furry: Furry
         gameplay: Gameplay
+        genetics: Genetics
+        glass: Glass
+        goat: Goat
         graphics: Graphics
+        grass: Grass
+        halloween_modjam_2025: Halloween Modjam 2025
+        hardcore: Hardcore
+        harmony_patching: Harmony Patching
+        head_tracking: Head Tracking
+        horror: Horror
+        horses: Horses
+        hotfix: Hotfix
         hud: HUD
+        humor: Humor
         immersion: Immersion
         immersive: Immersive
+        imposter: Imposter
+        jaunt: Jaunt
+        korean: Korean
         language: Language
+        leaves: Leaves
+        level: Level
         library: Library
+        location: Location
+        loot: Loot
+        lore: Lore
+        lottery: Lottery
+        loud: Loud
         magic: Magic
+        maintenance: Maintenance
+        manager: Manager
         map: Map
+        mapping: Mapping
+        mares: Mares
+        mechanic: Mechanic
+        mechanics: mechanics
+        medieval: Medieval
+        meme: Meme
+        metal: Metal
         mining: Mining
+        mob_drops: Mob drops
+        mob_spawns: Mob-Spawns
         modpack: Modpack
+        mount: Mount
+        mounts: Mounts
         music: Music
+        neutral: Neutral
+        non_working_in_1_22: Non-Working in 1.22
+        npc: NPC
+        npcs: NPCs
+        nutrients: Nutrients
+        nutrition: Nutrition
+        ocean: Ocean
         optimization: Optimization
+        orchestra: Orchestra
+        orchestral: Orchestral
+        ore_gen: Ore Gen
+        ore_generation: Ore Generation
+        oregen: Oregen
+        oreshape: Oreshape
         other: Other
+        oven: Oven
+        over_powered: Over Powered
         overhaul: Overhaul
+        panning: Panning
+        passive_income: Passive Income
         patch: Patch
+        pay: Pay
+        pegasus: Pegasus
+        pets: Pets
+        pine: Pine
+        playermodel: Playermodel
         qol: QoL
+        race: Race
+        ranged: Ranged
         realism: Realism
+        rename: Rename
+        resin: Resin
+        roleplay: Roleplay
+        salty: Salty
+        sci_fi: Sci-Fi
+        scrapping: Scrapping
+        sea: Sea
+        search: Search
         server_specific: Server-Specific
         shaders: Shaders
+        shields: Shields
+        simplicity: Simplicity
+        simplification: Simplification
+        smithing: Smithing
         sound: Sound
+        soundtrack: Soundtrack
+        space: Space
+        spanish: Spanish
+        spooky: Spooky
+        statistics: Statistics
         storage: Storage
         story: Story
+        strange: Strange
         structures: Structures
         survival: Survival
+        symphony: Symphony
+        tack: Tack
+        taming: Taming
         technology: Technology
+        teleport: Teleport
         terrain: Terrain
         texture_pack: Texture Pack
+        time: Time
         tools: Tools
+        tracking: Tracking
+        traders: Traders
+        trading_cards: Trading Cards
         translation: Translation
         transportation: Transportation
         travel_exploration: Travel & Exploration
         tweak: Tweak
         ui: UI
+        underground: Underground
+        underwater: Underwater
+        unicorns: Unicorns
         user_experience: User Experience
         user_interface: User interface
         utility: Utility
+        vehicle: Vehicle
+        veneer: Veneer
+        villagers: Villagers
+        visual: Visual
+        voice: Voice
         weapons: Weapons
+        woodworking: Woodworking
         worldgen: Worldgen
+        xskills: xskills
+        yield: Yield
+        youtube: Youtube
       links:
         homepageurl: Homepage
         sourcecodeurl: Source code

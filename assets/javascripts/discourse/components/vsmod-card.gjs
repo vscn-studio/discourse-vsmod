@@ -3,16 +3,33 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
-import { localizeMetadata, relativeDate } from "../lib/vsmod-localization";
+import {
+  relativeDate,
+  tagLabel,
+  tagSearchUrl,
+} from "../lib/vsmod-localization";
 
 export default class VsmodCard extends Component {
   get tags() {
-    if (this.args.item.modpack) {
-      return this.args.item.tags ?? [];
-    }
-    return (this.args.item.tags ?? []).map((tag) =>
-      localizeMetadata(tag, "tag_names")
-    );
+    const { item, category, tagsByName } = this.args;
+    return (item.source_tags ?? item.tags ?? []).map((source, index) => {
+      const tag = tagsByName.get(source.toLowerCase());
+      return {
+        resolveOnServer: !tag,
+        label:
+          tag?.name ??
+          (item.modpack ? source : tagLabel(source, item.tags[index])),
+        href:
+          tag || !item.modpack
+            ? tagSearchUrl({
+                id: tag?.id,
+                category,
+                source,
+                assetId: item.assetid,
+              })
+            : null,
+      };
+    });
   }
 
   get href() {
@@ -26,12 +43,7 @@ export default class VsmodCard extends Component {
   }
 
   <template>
-    <a
-      class="vsmod-card"
-      href={{this.href}}
-      data-unavailable={{@item.topic_unavailable}}
-      {{on "click" (fn @onOpen @item)}}
-    >
+    <article class="vsmod-card" data-unavailable={{@item.topic_unavailable}}>
       <div class="vsmod-card__image">
         {{#if @item.logo}}
           <img src={{@item.logo}} alt="" loading="lazy" />
@@ -42,14 +54,23 @@ export default class VsmodCard extends Component {
         {{/if}}
       </div>
       <div class="vsmod-card__body">
-        <h2 class="vsmod-card__title">{{@item.name}}</h2>
+        <h2 class="vsmod-card__title"><a
+            class="vsmod-card__link"
+            href={{this.href}}
+            {{on "click" (fn @onOpen @item)}}
+          >{{@item.name}}</a></h2>
         <p class="vsmod-card__author">{{i18n
             "vsmod.by_author"
             author=@item.author
           }}</p>
         <p class="vsmod-card__summary">{{@item.summary}}</p>
         <div class="vsmod-card__tags">
-          {{#each this.tags as |tag|}}<span>{{tag}}</span>{{/each}}
+          {{#each this.tags as |tag|}}
+            {{#if tag.href}}<a
+                class={{if tag.resolveOnServer "raw-link"}}
+                href={{tag.href}}
+              >{{tag.label}}</a>{{else}}<span>{{tag.label}}</span>{{/if}}
+          {{/each}}
         </div>
         <div class="vsmod-card__stats">
           {{#if @item.modpack}}
@@ -84,6 +105,6 @@ export default class VsmodCard extends Component {
               "vsmod.topic_unavailable"
             }}</p>{{/if}}
       </div>
-    </a>
+    </article>
   </template>
 }

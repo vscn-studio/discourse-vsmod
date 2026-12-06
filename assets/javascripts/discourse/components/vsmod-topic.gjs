@@ -1,21 +1,23 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { concat, fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DSegmentedControl from "discourse/components/d-segmented-control";
-import PostCookedHtml from "discourse/components/post/cooked-html";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
+import { topicContent } from "../lib/vsmod-description";
 import {
-  cleanDescription,
-  translatedChangelogs,
-} from "../lib/vsmod-description";
-import { localizeDate, localizeMetadata } from "../lib/vsmod-localization";
+  localizeDate,
+  localizeMetadata,
+  tagLabel,
+  tagSearchUrl,
+} from "../lib/vsmod-localization";
 import VsmodDownloadNotice from "./modal/vsmod-download-notice";
+import VsmodTranslatedText from "./vsmod-translated-text";
 
 export default class VsmodTopic extends Component {
   static shouldRender(args) {
@@ -36,12 +38,27 @@ export default class VsmodTopic extends Component {
     return this.args.outletArgs.post.vsmod;
   }
 
-  get descriptionCooked() {
-    return cleanDescription(this.args.outletArgs.post.cooked, this.project);
+  @cached
+  get content() {
+    return topicContent(this.args.outletArgs.post.cooked, this.project);
+  }
+
+  get hasNativeTranslation() {
+    const post = this.args.outletArgs.post;
+    return post.is_localized && !post.localization_outdated;
+  }
+
+  get descriptionTranslation() {
+    return this.hasNativeTranslation && !this.content.excerpt
+      ? this.content.cooked
+      : null;
   }
 
   get tags() {
-    return this.project.tags.map((tag) => localizeMetadata(tag, "tag_names"));
+    return this.project.tags.map((source) => ({
+      label: tagLabel(source, this.project.tag_labels?.[source]),
+      href: tagSearchUrl({ source, assetId: this.project.asset_id }),
+    }));
   }
 
   get side() {
@@ -73,16 +90,13 @@ export default class VsmodTopic extends Component {
   }
 
   get visibleReleases() {
-    const { changelogs } = translatedChangelogs(
-      this.args.outletArgs.post.cooked,
-      this.project
-    );
     return this.filteredReleases
       .slice(0, this.visibleCount)
       .map((release, index) => ({
         ...release,
-        changelog_cooked:
-          changelogs[release.release_id] ?? release.changelog_cooked,
+        translated_changelog:
+          this.hasNativeTranslation &&
+          this.content.changelogs[release.release_id],
         list_key: `release:${release.release_id ?? "missing"}:${index}`,
         created_text: localizeDate(release.created),
       }));
@@ -188,9 +202,10 @@ export default class VsmodTopic extends Component {
               <div class="vsmod-topic__field vsmod-topic__field--wide">
                 <dt>{{i18n "vsmod.tags"}}</dt>
                 <dd class="vsmod-topic__tags">
-                  {{#each this.tags as |tag|}}<span
-                      class="vsmod-topic__tag"
-                    >{{tag}}</span>{{/each}}
+                  {{#each this.tags as |tag|}}<a
+                      href={{tag.href}}
+                      class="vsmod-topic__tag raw-link"
+                    >{{tag.label}}</a>{{/each}}
                 </dd>
               </div>
             {{/if}}
@@ -241,6 +256,13 @@ export default class VsmodTopic extends Component {
       </div>
       {{#if (eq this.tab "description")}}
         <div class="vsmod-topic__description">
+          <VsmodTranslatedText
+            @post={{@outletArgs.post}}
+            @partId="description"
+            @original={{this.project.description_cooked}}
+            @nativeTranslation={{this.descriptionTranslation}}
+            @decoratorState={{@outletArgs.decoratorState}}
+          />
           {{#if this.project.screenshots.length}}
             <div class="vsmod-topic__gallery">
               {{#each this.project.screenshots as |screenshot|}}
@@ -256,11 +278,6 @@ export default class VsmodTopic extends Component {
               {{/each}}
             </div>
           {{/if}}
-          <PostCookedHtml
-            @post={{@outletArgs.post}}
-            @cooked={{this.descriptionCooked}}
-            @decoratorState={{@outletArgs.decoratorState}}
-          />
         </div>
         {{#if this.project.source_available}}
           <div class="vsmod-topic__downloads">
@@ -378,9 +395,11 @@ export default class VsmodTopic extends Component {
               {{#if release.changelog_cooked}}
                 <details class="vsmod-release__changelog">
                   <summary>{{i18n "vsmod.changelog"}}</summary>
-                  <PostCookedHtml
+                  <VsmodTranslatedText
                     @post={{@outletArgs.post}}
-                    @cooked={{release.changelog_cooked}}
+                    @partId={{release.release_id}}
+                    @original={{release.changelog_cooked}}
+                    @nativeTranslation={{release.translated_changelog}}
                   />
                 </details>
               {{/if}}

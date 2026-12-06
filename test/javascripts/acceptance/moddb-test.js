@@ -8,6 +8,7 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 acceptance("Vintage Story mod library", function (needs) {
   needs.settings({ vsmod_enabled: true });
@@ -33,11 +34,17 @@ acceptance("Vintage Story mod library", function (needs) {
         total: 1,
         page: 1,
         per_page: 24,
+        filters: {
+          tags: [{ tagid: 19, name: "Survival" }],
+          gameversions: [{ name: "1.22.7" }],
+        },
       })
     );
     server.get("/moddb/filters.json", () =>
       helper.response({
-        tags: [{ tagid: 2, name: "Utility" }],
+        tags: [
+          { tagid: 2, name: "Custom feature", translated_name: "自定义功能" },
+        ],
         gameversions: [{ name: "1.21.0" }],
         semantic_search_enabled: true,
       })
@@ -78,7 +85,8 @@ acceptance("Vintage Story mod library", function (needs) {
             summary: "Description",
             downloads: 5,
             comments: 0,
-            tags: [],
+            source_tags: ["Custom feature"],
+            tags: ["自定义功能"],
           },
         ],
         total: request.queryParams.category === "server_tweaks" ? 1 : 30,
@@ -91,9 +99,23 @@ acceptance("Vintage Story mod library", function (needs) {
   test("shows the catalog and stores pagination in the URL", async function (assert) {
     await visit("/moddb");
     assert.dom(".vsmod-card").exists();
-    assert.dom(".vsmod-card").hasAttribute("href", "/moddb?open=12034");
+    assert.dom(".vsmod-card__link").hasAttribute("href", "/moddb?open=12034");
     await click(".vsmod-catalog__pagination button:last-child");
     assert.true(currentURL().includes("page=2"));
+  });
+
+  test("uses the same tag label in the dropdown and card and follows its ID without opening a topic", async function (assert) {
+    await visit("/moddb?category=server_tweaks&page=2");
+    const selector = selectKit("#vsmod-tags-select");
+    await selector.expand();
+    assert.dom('.select-kit-row[data-value="2"]').hasText("自定义功能");
+    await selector.collapse();
+    assert.dom(".vsmod-card__tags a").hasText("自定义功能");
+    await click(".vsmod-card__tags a");
+    assert.true(currentURL().includes("tags=2"));
+    assert.true(currentURL().includes("category=server_tweaks"));
+    assert.false(currentURL().includes("page=2"));
+    assert.false(currentURL().includes("open="));
   });
 
   test("opening a shared project URL does not create a topic from a GET", async function (assert) {
@@ -145,19 +167,25 @@ acceptance("Vintage Story mod library", function (needs) {
     assert.false(currentURL().includes("search_mode=semantic"));
     assert.false(currentURL().includes("page=2"));
     assert.dom(".vsmod-card__title").hasText("An example modpack");
-    assert.dom(".vsmod-card").hasAttribute("href", "/t/example-modpack/45");
+    assert
+      .dom(".vsmod-card__link")
+      .hasAttribute("href", "/t/example-modpack/45");
     assert.dom(".vsmod-catalog__publish").hasText("Publish modpack");
-    assert.dom(".vsmod-catalog__tags").doesNotExist();
-    assert.dom(".vsmod-catalog__author").doesNotExist();
+    assert.dom(".vsmod-catalog__tags").exists();
+    assert.dom(".vsmod-catalog__author").exists();
     assert
       .dom('.vsmod-catalog__results-header [role="status"]')
       .hasText("1 modpack");
+    assert.dom(".vsmod-card__tags a").hasText("Survival");
+    await click(".vsmod-card__tags a");
+    assert.true(currentURL().includes("tags=19"));
+    assert.true(currentURL().includes("category=modpacks"));
   });
 
   test("displays a semantic match without a local topic", async function (assert) {
     await visit("/moddb?search_mode=semantic&q=help%20with%20farming");
     assert.dom(".vsmod-card__title").hasText("AI matched mod");
-    assert.dom(".vsmod-card").hasAttribute("href", "/moddb?open=12034");
+    assert.dom(".vsmod-card__link").hasAttribute("href", "/moddb?open=12034");
     assert.dom(".vsmod-catalog__search-hint").exists();
     assert.dom(".vsmod-catalog__tags").doesNotExist();
     assert.dom(".vsmod-catalog__pagination").doesNotExist();

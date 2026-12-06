@@ -32,46 +32,54 @@ function downloadListKeys(element) {
   });
 }
 
-export function translatedChangelogs(cooked, project) {
+export function topicContent(cooked, project) {
   const container = document.implementation
     .createHTMLDocument("")
     .createElement("div");
   container.innerHTML = cooked || "";
   const changelogs = {};
+  const markers = new Map(
+    project.releases.map((release) => [
+      `${project.official_url}#vsmod-changelog-${release.release_id}`,
+      release.release_id,
+    ])
+  );
+  let excerpt = false;
   for (const block of Array.from(container.children)) {
+    if (block.tagName === "P") {
+      const href = standaloneLink(block)?.getAttribute("href");
+      const marker = `${project.official_url}#vsmod-description`;
+      if (href === marker || href === `${marker}-excerpt`) {
+        excerpt = href !== marker;
+        while (block.previousSibling) {
+          block.previousSibling.remove();
+        }
+        block.remove();
+      }
+    }
     if (block.tagName !== "BLOCKQUOTE") {
       continue;
     }
     const marker = block.firstElementChild;
     const href = standaloneLink(marker)?.getAttribute("href");
-    const release = project.releases.find(
-      (item) =>
-        href === `${project.official_url}#vsmod-changelog-${item.release_id}`
-    );
-    if (release) {
+    if (markers.has(href)) {
       marker.remove();
-      changelogs[release.release_id] = block.innerHTML;
+      changelogs[markers.get(href)] = block.innerHTML.trim();
       block.remove();
     }
   }
-  return { cooked: container.innerHTML, changelogs };
+  removeFooter(container, project);
+  return { cooked: cooked && container.innerHTML.trim(), changelogs, excerpt };
 }
 
-export function cleanDescription(cooked, project) {
-  if (!cooked || !project.official_url) {
-    return cooked;
-  }
-
-  const container = document.implementation
-    .createHTMLDocument("")
-    .createElement("div");
-  container.innerHTML = translatedChangelogs(cooked, project).cooked;
+function removeFooter(container, project) {
   const footer = container.lastElementChild;
   if (
+    !project.official_url ||
     footer?.tagName !== "P" ||
     standaloneLink(footer)?.getAttribute("href") !== project.official_url
   ) {
-    return container.innerHTML;
+    return;
   }
 
   // Old first posts included a generated heading/list immediately before the
@@ -106,5 +114,4 @@ export function cleanDescription(cooked, project) {
     }
   }
   footer.remove();
-  return container.innerHTML;
 }

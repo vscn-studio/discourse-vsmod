@@ -833,7 +833,24 @@
   }
 }
 
+.vsmod-original {
+  padding: 0.6em 0.8em;
+  margin-bottom: 1em;
+  border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius);
+
+  summary {
+    color: var(--tertiary);
+    cursor: pointer;
+  }
+
+  &[open] > summary {
+    margin-bottom: 0.75em;
+  }
+}
+
 .vsmod-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -844,7 +861,7 @@
   transition: border-color 0.15s;
 
   &:hover,
-  &:focus-visible {
+  &:focus-within {
     color: var(--primary);
     border-color: var(--tertiary);
   }
@@ -891,6 +908,16 @@
     font-size: var(--font-up-1);
   }
 
+  &__link {
+    color: inherit;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+  }
+
   &__author {
     color: var(--primary-medium);
     font-size: var(--font-down-1);
@@ -914,7 +941,9 @@
     font-size: var(--font-down-1);
   }
 
+  &__tags a,
   &__tags span {
+    position: relative;
     padding: 0.15em 0.4em;
     border-radius: 3px;
     background: var(--primary-very-low);

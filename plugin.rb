@@ -173,6 +173,13 @@ after_initialize do
     project = object.topic.vsmod_project
     if project
       DiscourseVsmod::Content.for_display(project.snapshot).merge(
+        "translation" =>
+          DiscourseVsmod::ContentTranslation.new(project, scope).for_display,
+        "tag_labels" =>
+          DiscourseVsmod::AiMetadata.tag_labels(
+            Array(project.snapshot["tags"]),
+            DiscourseVsmod::AiMetadata.locale_for(scope.user)
+          ),
         "source_available" => project.source_available,
         "synced_at" => project.synced_at&.iso8601
       )

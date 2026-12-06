@@ -4,6 +4,7 @@ DiscourseVsmod::Engine.routes.draw do
   get "/" => "catalog#index"
   get "/mods" => "catalog#mods"
   get "/filters" => "catalog#filters"
+  get "/tag" => "catalog#tag"
   get "/search-results" => "catalog#search_results"
   get "/authors" => "catalog#authors"
   get "/modpacks" => "modpacks#index"
@@ -43,6 +44,10 @@ DiscourseVsmod::Engine.routes.draw do
         token: /[a-f0-9]{32}/
       }
   post "/projects/:asset_id/topic" => "catalog#create_topic",
+       :constraints => {
+         asset_id: /\d+/
+       }
+  post "/projects/:asset_id/translation" => "catalog#translate",
        :constraints => {
          asset_id: /\d+/
        }

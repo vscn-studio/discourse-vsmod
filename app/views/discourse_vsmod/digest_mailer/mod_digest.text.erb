@@ -1,17 +1,38 @@
 <%= @heading %>
+<%= @intro %>
 
-<% @rows.each do |row| %>
-<%= row["name"] %>
-<%= row["author"] %>
-<%= row["versions"] %>
-<%= row["summary"] %>
-<%= Array(row["tags"]).join(" · ") %>
-<%= row["url"] %>
+<% @rows.each do |row| -%>
+<%= raw(row["name"]) %>
+<% if row["author"].present? -%>
+<%= raw(t("vsmod.author_line", author: row["author"])) %>
+<% end -%>
+<% if @daily -%>
+<% if row["summary"].present? -%>
+<%= raw(row["summary"]) %>
+<% end -%>
+<% if Array(row["modidstrs"]).present? -%>
+<%= raw(t("vsmod.mail.mod_ids", ids: row["modidstrs"].join(", "))) %>
+<% end -%>
+<% else -%>
+<% row["release_notes"].each do |release| -%>
 
-<% end %>
+<%= raw(release["label"].presence || t("vsmod.changelog")) %>
+<% if release["game_versions"].present? -%>
+<%= raw(t("vsmod.mail.game_versions", versions: release["game_versions"])) %>
+<% end -%>
+<%= raw(release["excerpt"].presence || t("vsmod.mail.no_changelog")) %>
+<% end -%>
+<% end -%>
+<% if Array(row["tags"]).present? -%>
+<%= raw(t("vsmod.mail.tags", tags: row["tags"].join(" · "))) %>
+<% end -%>
+<%= t(@daily ? "vsmod.mail.open" : "vsmod.mail.open_release") %>
+<%= raw(row["url"]) %>
+
+<% end -%>
 <%= t("vsmod.mail.preferences") %>
 <%= @preferences_url %>
-<% if @unsubscribe_key %>
+<% if @unsubscribe_url -%>
 <%= t("vsmod.mail.unsubscribe") %>
-<%= Discourse.base_url %>/email/unsubscribe/<%= @unsubscribe_key %>
-<% end %>
+<%= @unsubscribe_url %>
+<% end -%>

@@ -47,6 +47,8 @@ en:
     untitled_project: Untitled mod project
     original: Official mod page
     changelog: Changelog
+    description: Description
+    content_translation_failed: Translation is temporarily unavailable. Please try again later.
     author_line: "Author: %{author}"
     ai_required: Configure and enable Discourse AI short-text translation first.
     translation_failed: AI translation failed. Email delivery will be retried.
@@ -56,8 +58,19 @@ en:
     mail:
       daily_subject: "[%{site}] Mod digest · %{date}"
       daily_heading: "New mods · %{date}"
-      update_subject: "[%{site}] Mod updates"
+      daily_intro:
+        one: "%{count} new mod in this edition."
+        other: "%{count} new mods in this edition."
+      test_subject: "[%{site}] Mod digest preview"
+      test_heading: Daily mod digest preview
+      update_subject: "[%{site}] %{name} · Release update"
       update_heading: Mod updates
+      update_intro: A mod you follow has new releases.
+      mod_ids: "Mod ID: %{ids}"
+      game_versions: "Game versions: %{versions}"
+      tags: "Tags: %{tags}"
+      no_changelog: The author did not provide release notes for this file.
+      open_release: View releases in the mod topic
       open: View mod
       preferences: Email preferences
       unsubscribe: Unsubscribe

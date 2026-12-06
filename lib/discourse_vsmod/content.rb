@@ -24,6 +24,10 @@ module ::DiscourseVsmod
     class UpstreamMarkdown < ::HtmlToMarkdown
       private
 
+      (1..6).each do |level|
+        define_method("visit_h#{level}") { |node| "\n\n#{super(node)}\n\n" }
+      end
+
       def visit_text(node)
         text = super
         return text if node.ancestors("code, pre, tt").present?
@@ -221,25 +225,35 @@ module ::DiscourseVsmod
       if s["logo"] && s["logo"].length < 500
         header << "![#{escape(s["name"].truncate(100))}](<#{s["logo"]}>)\n\n"
       end
-      body_budget = [max_length - header.length - footer.length, 0].max
-      changelogs = changelog_blocks(body_budget / 2)
-      description_budget = body_budget - changelogs.length
-      description =
-        s["description_markdown"].truncate(
-          description_budget,
-          separator: "\n\n",
-          omission: "\n\n…"
-        )
-      header + description + changelogs + footer
+      description = s["description_markdown"]
+      marker =
+        "[#{translate("description")}](#{s["official_url"]}#vsmod-description)"
+      budget = max_length - header.length - footer.length - marker.length - 2
+      if description.length > budget
+        marker = marker.sub(/\)\z/, "-excerpt)")
+        description =
+          description.truncate(
+            [budget - "-excerpt".length, 1].max,
+            omission: "…"
+          )
+      end
+      body = "#{header}#{marker}\n\n#{description}"
+      limit = max_length
+      if defined?(::DiscourseAi::Translation) &&
+           SiteSetting.ai_translation_enabled
+        limit = [limit, SiteSetting.ai_translation_max_post_length].min
+      end
+      body + changelog_blocks(limit - body.length - footer.length) + footer
     end
 
     private
 
     def changelog_blocks(budget)
       blocks = +""
+      return blocks if budget <= 0
       snapshot["releases"].each do |release|
         text = release["changelog_markdown"]
-        next if text.blank?
+        next if text.blank? || text.length > budget - blocks.length
         label =
           escape(
             "#{translate("changelog")} · #{release["identifier"]} #{release["version"]}"
@@ -294,6 +308,27 @@ module ::DiscourseVsmod
 
     def markdown(html)
       fragment = Nokogiri::HTML5.fragment(html.to_s)
+      # HtmlToMarkdown drops unsupported elements together with their children.
+      fragment
+        .css(
+          "section, article, main, header, footer, figure, figcaption, details, summary"
+        )
+        .each { |node| node.name = "div" }
+      # The ModDB editor also uses pre for rich prose with inline links.
+      # Keep plain preformatted samples and explicitly marked code intact.
+      fragment
+        .css("pre")
+        .each do |node|
+          if node.at_css("a[href]") && !node.at_css("code, tt") &&
+               !node["class"].to_s.match?(
+                 /(?:lang(?:uage)?-|highlight|prettyprint)/i
+               )
+            node.name = "p"
+          end
+        end
+      fragment
+        .css(".spoiler > .spoiler-toggle")
+        .each { |node| node.name = "h3" }
       fragment
         .css("a[href], img[src]")
         .each do |node|

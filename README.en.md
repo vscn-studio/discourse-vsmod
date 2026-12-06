@@ -130,9 +130,9 @@ For AI translation failures, check `discourse_ai_enabled`, `ai_translation_enabl
 
 Enable post translation in Discourse AI, add the mod category to `ai_translation_target_categories`, and enable `ai_translation_include_bot_content` to translate bot-authored first posts. Posts must fit the AI post length limit.
 
-Descriptions and changelogs use native post content and follow the original/translated content switch. Release IDs, `releaseid`, map changelogs to files. Sync adds the newest changelogs to the first post using up to half its body budget. Remaining logs display their upstream text in the files view.
+The description tab retains the complete upstream text. When a translation is displayed, readers can expand the original above it. The first post gives the description priority and uses the remaining space for recent release notes. The files tab matches each translation and original by `releaseid`.
 
-Existing topics gain changelogs during their next sync after upgrading. Translate them through AI to generate translated logs. Sync follows Discourse's standard editing flow and retains existing translations. Retranslation follows the AI plugin's permissions and quotas. Logs missing from older translations display their upstream text.
+Existing topics receive the repaired content on their next sync. If the post contains an excerpt, its translation is outdated, or a release has no translation, readers see the complete original. Signed-in readers in translation-enabled mod categories can translate the full description or individual release notes on demand. Results are cached by source content and target language.
 
 ### AI semantic search
 

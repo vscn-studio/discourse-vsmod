@@ -15,6 +15,17 @@ module ::DiscourseVsmod
       return if releases.empty?
       key =
         "update:#{project.asset_id}:#{Digest::SHA256.hexdigest(releases.map { |release| release["release_id"] }.sort.join(","))}"
+      notes =
+        releases.map do |release|
+          {
+            "label" => [
+              release["identifier"] || release["filename"],
+              release["version"]
+            ].compact_blank.join(" "),
+            "game_versions" => release["game_versions_text"],
+            "excerpt" => changelog_excerpt(release["changelog_cooked"])
+          }
+        end
       Subscription
         .where(project_id: project.id, level: [2, 3])
         .find_each do |subscription|
@@ -29,27 +40,21 @@ module ::DiscourseVsmod
               "email" => subscription.level == 3,
               "name" => snapshot["name"],
               "author" => snapshot["author"],
-              "summary" =>
-                releases
-                  .map do |release|
-                    Nokogiri::HTML5
-                      .fragment(release["changelog_cooked"].to_s)
-                      .text
-                      .truncate(1000)
-                  end
-                  .join("\n\n"),
-              "versions" =>
-                releases
-                  .map do |release|
-                    [release["identifier"], release["version"]].compact.join(
-                      " "
-                    )
-                  end
-                  .join(", "),
+              "release_notes" => notes,
               "tags" => snapshot["tags"]
             }
           end
         end
+    end
+
+    def self.changelog_excerpt(cooked)
+      fragment = Nokogiri::HTML5.fragment(cooked.to_s)
+      fragment.css("br").each { |node| node.replace("\n") }
+      fragment
+        .css("p, li, div, h1, h2, h3, h4, h5, h6, tr, pre")
+        .each { |node| node.add_next_sibling("\n") }
+      fragment.css("td, th").each { |node| node.add_next_sibling(" ") }
+      fragment.text.lines.map(&:squish).compact_blank.join("\n").truncate(1000)
     end
 
     def self.visible?(project, guardian)

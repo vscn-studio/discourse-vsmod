@@ -35,6 +35,40 @@ RSpec.describe "Vintage Story mod library" do
     expect(DiscourseVsmod::Project.count).to eq(0)
   end
 
+  it "keeps the official name and ID for filtering after a tag has been translated" do
+    stub_request(:get, "https://mods.vintagestory.at/api/tags").to_return(
+      body: { statuscode: 200, tags: [{ tagid: 6, name: "Utility" }] }.to_json
+    )
+    stub_request(
+      :get,
+      "https://mods.vintagestory.at/api/gameversions"
+    ).to_return(body: { statuscode: 200, gameversions: [] }.to_json)
+    allow(DiscourseVsmod::AiMetadata).to receive(:enabled?).and_return(true)
+    DiscourseVsmod::Translation.create!(
+      locale: "en",
+      source_digest: DiscourseVsmod::AiMetadata.digest("Utility"),
+      translated_text: "Utilities"
+    )
+    get "/moddb/filters.json"
+    expect(response.parsed_body["tags"]).to contain_exactly(
+      include(
+        "tagid" => 6,
+        "name" => "Utility",
+        "translated_name" => "Utilities"
+      )
+    )
+    get "/moddb/mods.json"
+    expect(response.parsed_body.fetch("items").first).to include(
+      "source_tags" => ["Utility"],
+      "tags" => ["Utilities"]
+    )
+    allow(DiscourseVsmod::CatalogCategory).to receive(
+      :server_tweak_ids
+    ).and_return(Set[12_034])
+    get "/moddb/tag", params: { name: "utility", asset_id: 12_034 }
+    expect(response).to redirect_to("/moddb?category=server_tweaks&tags=6")
+  end
+
   it "applies CDN changes to existing topics without syncing or changing translations" do
     sign_in(user)
     post "/moddb/projects/12034/topic.json"
@@ -56,6 +90,77 @@ RSpec.describe "Vintage Story mod library" do
     expect(releases.map { |release| release["download_url"] }).to include(
       "https://moddbcdn.vintagestory.at/example.zip?dl=1"
     )
+  end
+
+  it "translates a saved release independently and rejects changed or hidden content" do
+    sign_in(user)
+    post "/moddb/projects/12034/topic.json"
+    project = DiscourseVsmod::Project.find_by!(asset_id: 12_034)
+    SiteSetting.content_localization_enabled = true
+    allow_any_instance_of(DiscourseVsmod::ContentTranslation).to receive(
+      :can_request?
+    ).and_return(true)
+    stub_const(
+      "DiscourseAi::Translation",
+      Module.new do
+        def self.credits_available_for_post_localization?
+          true
+        end
+      end
+    )
+    stub_const(
+      "DiscourseAi::Translation::PostRawTranslator",
+      Class.new do
+        def initialize(text:, target_locale:, post:)
+        end
+
+        def translate
+          "已修复问题"
+        end
+      end
+    )
+    allow(DiscourseAi::Translation::PostRawTranslator).to receive(
+      :new
+    ).and_call_original
+    get "/t/#{project.topic_id}.json"
+    part =
+      response.parsed_body.dig(
+        "post_stream",
+        "posts",
+        0,
+        "vsmod",
+        "translation",
+        "parts",
+        "101"
+      )
+    params = { part: "101", digest: part.fetch("digest") }
+    2.times do
+      post "/moddb/projects/12034/translation.json", params: params
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["cooked"]).to include("已修复问题")
+    end
+    expect(DiscourseAi::Translation::PostRawTranslator).to have_received(
+      :new
+    ).once
+    get "/t/#{project.topic_id}.json"
+    expect(
+      response.parsed_body.dig(
+        "post_stream",
+        "posts",
+        0,
+        "vsmod",
+        "translation",
+        "parts",
+        "101",
+        "cooked"
+      )
+    ).to include("已修复问题")
+    post "/moddb/projects/12034/translation.json",
+         params: params.merge(digest: "old")
+    expect(response.status).to eq(404)
+    project.topic.first_post.update!(hidden: true)
+    post "/moddb/projects/12034/translation.json", params: params
+    expect(response.status).to eq(404)
   end
 
   it "returns unimported semantic matches and filters hidden topic mappings" do
@@ -181,14 +286,17 @@ RSpec.describe "Vintage Story mod library" do
     SiteSetting.max_topics_in_first_day = 1
     sign_in(user)
     allow(RateLimiter).to receive(:disabled?).and_return(false)
-    quota = Topic.new(user: bot, archetype: Archetype.default).limit_topics_per_day
+    quota =
+      Topic.new(user: bot, archetype: Archetype.default).limit_topics_per_day
     quota.performed!
     expect(quota.can_perform?).to eq(false)
 
     post "/moddb/projects/12034/topic.json"
 
     expect(response.status).to eq(201)
-    expect(Topic.find(response.parsed_body.fetch("topic_id")).user_id).to eq(bot.id)
+    expect(Topic.find(response.parsed_body.fetch("topic_id")).user_id).to eq(
+      bot.id
+    )
     expect(quota.can_perform?).to eq(false)
   ensure
     quota&.clear!

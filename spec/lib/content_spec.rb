@@ -240,6 +240,50 @@ RSpec.describe DiscourseVsmod::Content, vsmod_unit: true do
     )
   end
 
+  it "keeps sections, tables, lists and the final paragraph of an editor-built page" do
+    data["text"] = <<~HTML
+      <header><img src="/logo.png"><p>Introduction</p></header>
+      <section><h2>Project information</h2><table><tr><td>Maintainer</td><td>Studio</td></tr></table></section>
+      <section><h2>Get involved</h2><ol><li><a href="/guide">Submit a translation</a></li></ol></section>
+      <footer><p>Ongoing maintenance</p></footer>
+    HTML
+    expect(content.raw).to include(
+      "## Project information",
+      "| Maintainer | Studio |",
+      "1. [Submit a translation](https://mods.vintagestory.at/guide)",
+      "Ongoing maintenance"
+    )
+  end
+
+  it "converts rich preformatted prose and preserves preformatted code and spoiler boundaries" do
+    data["text"] = <<~HTML
+      <pre>Stats for <a href="/fskills">fSkills</a>.<br><br></pre>
+      <div class="spoiler"><div class="spoiler-toggle">Damage dealt</div><div class="spoiler-text"><strong>airborneDamage</strong> - while airborne</div></div>
+      <pre><code>  return 2;</code></pre><pre>  aligned sample</pre>
+    HTML
+    markdown = content.snapshot["description_markdown"]
+    expect(markdown).to start_with(
+      "Stats for [fSkills](https://mods.vintagestory.at/fskills)."
+    )
+    expect(markdown).to include(
+      "### Damage dealt\n\n**airborneDamage**",
+      "```\n  return 2;\n```",
+      "```\n  aligned sample\n```"
+    )
+  end
+
+  it "keeps the entire description before spending remaining post space on logs" do
+    allow(SiteSetting).to receive(:max_post_length).and_return(1500)
+    data["text"] = "<p>#{"Introduction. " * 60}Final paragraph.</p>"
+    data["releases"][0]["changelog"] = "<p>#{"Update. " * 90}</p>"
+    expect(content.raw).to include("Final paragraph.")
+    expect(content.raw).not_to include(
+      "#vsmod-changelog-101",
+      "#vsmod-description-excerpt"
+    )
+    expect(content.snapshot["releases"].first).to have_key("changelog_cooked")
+  end
+
   it "keeps imported mentions inert without changing code, email or link destinations" do
     data["author"] = "@system"
     data["tags"] = ["@admins"]

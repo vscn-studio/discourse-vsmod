@@ -21,10 +21,12 @@ module ::DiscourseVsmod
     end
 
     def self.fields(row)
-      [row["name"], row["summary"], *Array(row["tags"])].compact
-        .map(&:to_s)
-        .reject(&:blank?)
-        .uniq
+      [
+        row["name"],
+        row["summary"],
+        *Array(row["tags"]),
+        *Array(row["release_notes"]).pluck("excerpt")
+      ].compact.map(&:to_s).reject(&:blank?).uniq
     end
 
     def self.lookup(rows, locale)
@@ -41,14 +43,23 @@ module ::DiscourseVsmod
       return row, false unless translated
       texts = fields(row)
       lookup = ->(text) { translated[digest(text)] || text }
-      [
+      result =
         row.merge(
           "name" => lookup.call(row["name"]),
           "summary" => lookup.call(row["summary"]),
           "tags" => Array(row["tags"]).map(&lookup)
-        ),
-        texts.any? { |text| !translated.key?(digest(text)) }
-      ]
+        )
+      if row["release_notes"]
+        result["release_notes"] = row["release_notes"].map do |release|
+          release.merge("excerpt" => lookup.call(release["excerpt"]))
+        end
+      end
+      [result, texts.any? { |text| !translated.key?(digest(text)) }]
+    end
+
+    def self.tag_labels(names, locale)
+      translations = lookup([{ "tags" => names }], locale) || {}
+      names.to_h { |name| [name, translations[digest(name)] || name] }
     end
 
     def self.prepare(row, locale)
@@ -57,16 +68,10 @@ module ::DiscourseVsmod
       fields(row).each do |text|
         source_digest = digest(text)
         next if translations.key?(source_digest)
-        DistributedMutex.synchronize(
-          "vsmod:translation:#{locale}:#{source_digest}",
-          validity: 5.minutes
+        translations[source_digest] = Translation.fetch_text(
+          locale,
+          source_digest
         ) do
-          stored =
-            Translation.find_by(source_digest: source_digest, locale: locale)
-          if stored
-            translations[source_digest] = stored.translated_text
-            next
-          end
           unless ::DiscourseAi::Translation.credits_available_for_agent_ids?(
                    [SiteSetting.ai_translation_short_text_translator_agent]
                  )
@@ -78,12 +83,7 @@ module ::DiscourseVsmod
               target_locale: locale
             ).translate
           raise Unavailable, I18n.t("vsmod.translation_failed") if result.blank?
-          Translation.create!(
-            source_digest: source_digest,
-            locale: locale,
-            translated_text: result
-          )
-          translations[source_digest] = result
+          result
         end
       end
       cached(row, translations).first

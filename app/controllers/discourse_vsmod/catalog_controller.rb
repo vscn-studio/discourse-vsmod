@@ -3,8 +3,8 @@
 module ::DiscourseVsmod
   class CatalogController < ::ApplicationController
     requires_plugin PLUGIN_NAME
-    skip_before_action :check_xhr, only: :index
-    before_action :ensure_logged_in, only: :create_topic
+    skip_before_action :check_xhr, only: %i[index tag]
+    before_action :ensure_logged_in, only: %i[create_topic translate]
 
     rescue_from ::DiscourseVsmod::Api::Error do
       render json: {
@@ -34,10 +34,37 @@ module ::DiscourseVsmod
     end
 
     def filters
+      filters = Catalog.new.filters
+      tags = filters.fetch("tags")
+      labels =
+        AiMetadata.tag_labels(
+          tags.pluck("name"),
+          AiMetadata.locale_for(current_user)
+        )
       render json:
-               Catalog.new.filters.merge(
+               filters.merge(
+                 "tags" =>
+                   tags.map do |tag|
+                     tag.merge("translated_name" => labels[tag["name"]])
+                   end,
                  "semantic_search_enabled" => SemanticCatalog.enabled?
                )
+    end
+
+    def tag
+      name = params.require(:name).to_s
+      tag =
+        Catalog
+          .new
+          .filters
+          .fetch("tags")
+          .find { |item| item["name"].casecmp?(name) }
+      raise Discourse::NotFound unless tag
+      query = { tags: tag.fetch("tagid") }
+      if CatalogCategory.server_tweak_ids.include?(params[:asset_id].to_i)
+        query[:category] = "server_tweaks"
+      end
+      redirect_to "#{Discourse.base_path}/moddb?#{query.to_query}"
     end
 
     def search_results
@@ -76,6 +103,36 @@ module ::DiscourseVsmod
       render json: result, status: result[:created] ? :created : :ok
     end
 
+    def translate
+      project = Project.find_by!(asset_id: params[:asset_id])
+      topic = project.topic
+      post = topic&.first_post
+      unless topic&.visible? && post && !post.hidden? && !post.trashed? &&
+               guardian.can_see?(post)
+        raise Discourse::NotFound
+      end
+      translator = ContentTranslation.new(project, guardian)
+      raise Discourse::InvalidAccess unless translator.can_request?
+      part = params.require(:part).to_s
+      digest = params.require(:digest).to_s
+      RateLimiter.new(
+        current_user,
+        "vsmod-content-translation",
+        6,
+        5.minutes
+      ).performed!
+      hijack do
+        render json: { cooked: translator.translate(part, digest) }
+      rescue Discourse::NotFound
+        render json: failed_json, status: :not_found
+      rescue ContentTranslation::Unavailable
+        render json: {
+                 errors: [I18n.t("vsmod.content_translation_failed")]
+               },
+               status: :service_unavailable
+      end
+    end
+
     private
 
     def cards(items, exclude_unavailable: false)
@@ -100,6 +157,7 @@ module ::DiscourseVsmod
           AiMetadata.enqueue(item, locale) if missing
           pending ||= missing
           translated.merge(
+            "source_tags" => Array(item["tags"]),
             "logo" => Content.safe_url(item["logo"]),
             "topic_url" => visible ? topic.relative_url : nil,
             "topic_unavailable" => project.present? && !visible,

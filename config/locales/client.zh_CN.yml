@@ -8,6 +8,8 @@ zh_CN:
     vsmod:
       title: 复古物语模组库
       sidebar_title: 模组库
+      show_original: 查看原文
+      translate_content: 翻译为中文
       logo_placeholder: VS
       intro: 浏览复古物语官方模组，在本站话题中交流与评论。
       search: 搜索模组
@@ -180,66 +182,215 @@ zh_CN:
       tag_names:
         accessibility: 无障碍
         addon: 扩展
+        age_of_seraphs: 炽天使时代
+        airship: 飞艇
+        alcohol: 酒类
+        alpha: 内部测试
+        ancient_tools: 古代工具
         animals: 动物
         armor: 护甲
+        attr: 属性
         audio: 音频
         automation: 自动化
+        behavior: 行为
+        bell: 铃铛
+        beta: 公开测试
+        biodiversity: 生物多样性
+        boat: 船只
+        bonk: 敲击
+        bonus: 加成
+        bosses: 首领
+        brony: 小马迷
         building: 建筑
+        camera: 相机
+        cave_gen: 洞穴生成
+        cctv: 监控摄像
+        chat: 聊天
+        cheat: 作弊
+        chisel: 凿刻
+        chutes: 溜槽
+        claims: 领地
+        classes: 职业
         client: 客户端
         clientside: 客户端
         clothing: 服装
+        cloud: 云
+        code: 代码
+        collect: 收集
+        collectables: 收藏品
         combat: 战斗
         compatibility: 兼容性
+        compilation: 合集
+        confession: 告解
+        construction: 建造
         cosmetics: 外观
         crafting: 合成
         creatures: 生物
+        dead: 停止维护
         decoration: 装饰
         difficulty: 难度
+        donions: Donions
+        dragons: 龙
+        drink: 饮品
+        dwarf: 矮人
         economy: 经济
+        elf: 精灵
+        entity_logic_ai: 实体行为（AI）
+        ergonomic: 操作便利
         exploration: 探索
+        fantasy: 奇幻
         farming: 农业
+        fashion: 时尚
+        fealism: Fealism
+        feverstone: Feverstone
+        firepit: 火塘
         fix: 修复
+        flight: 飞行
+        flora: 植物
+        foliage: 枝叶
         food: 食物
+        foraging: 采集
+        fruit_trees: 果树
+        fuel: 燃料
+        fun: 趣味
         furniture: 家具
+        furry: 兽人
         gameplay: 玩法
+        genetics: 遗传
+        glass: 玻璃
+        goat: 山羊
         graphics: 图形
+        grass: 草
+        halloween_modjam_2025: 2025 万圣节模组创作赛
+        hardcore: 硬核
+        harmony_patching: Harmony 补丁
+        head_tracking: 头部追踪
+        horror: 恐怖
+        horses: 马匹
+        hotfix: 热修复
         hud: 状态显示
+        humor: 幽默
         immersion: 沉浸感
         immersive: 沉浸体验
+        imposter: 冒充者
+        jaunt: 短途旅行
+        korean: 韩语
         language: 语言
+        leaves: 树叶
+        level: 等级
         library: 前置库
+        location: 地点
+        loot: 战利品
+        lore: 背景设定
+        lottery: 抽奖
+        loud: 高音量
         magic: 魔法
+        maintenance: 维护
+        manager: 管理工具
         map: 地图
+        mapping: 制图
+        mares: 母马
+        mechanic: 游戏机制
+        mechanics: 游戏机制
+        medieval: 中世纪
+        meme: 玩梗
+        metal: 金属
         mining: 采矿
+        mob_drops: 生物掉落物
+        mob_spawns: 生物生成
         modpack: 整合包
+        mount: 坐骑
+        mounts: 坐骑
         music: 音乐
+        neutral: 中立
+        non_working_in_1_22: 不兼容 1.22
+        npc: 非玩家角色
+        npcs: 非玩家角色
+        nutrients: 养分
+        nutrition: 营养
+        ocean: 海洋
         optimization: 优化
+        orchestra: 管弦乐团
+        orchestral: 管弦乐
+        ore_gen: 矿石生成
+        ore_generation: 矿石生成
+        oregen: 矿石生成
+        oreshape: 矿脉形状
         other: 其他
+        oven: 烤炉
+        over_powered: 强度过高
         overhaul: 大修
+        panning: 淘洗
+        passive_income: 被动收入
         patch: 补丁
+        pay: 支付
+        pegasus: 飞马
+        pets: 宠物
+        pine: 松树
+        playermodel: 玩家模型
         qol: 体验改进
+        race: 种族
+        ranged: 远程
         realism: 写实
+        rename: 重命名
+        resin: 树脂
+        roleplay: 角色扮演
+        salty: 盐
+        sci_fi: 科幻
+        scrapping: 拆解
+        sea: 海域
+        search: 搜索
         server_specific: 特定服务器专用
         shaders: 着色器
+        shields: 盾牌
+        simplicity: 简洁
+        simplification: 简化
+        smithing: 锻造
         sound: 声音
+        soundtrack: 配乐
+        space: 太空
+        spanish: 西班牙语
+        spooky: 惊悚
+        statistics: 统计
         storage: 存储
         story: 剧情
+        strange: 奇异
         structures: 结构
         survival: 生存
+        symphony: 交响乐
+        tack: 马具
+        taming: 驯服
         technology: 科技
+        teleport: 传送
         terrain: 地形
         texture_pack: 纹理包
+        time: 时间
         tools: 工具
+        tracking: 追踪
+        traders: 商人
+        trading_cards: 集换卡牌
         translation: 翻译
         transportation: 交通运输
         travel_exploration: 旅行与探索
         tweak: 调整
         ui: 界面
+        underground: 地下
+        underwater: 水下
+        unicorns: 独角兽
         user_experience: 用户体验
         user_interface: 用户界面
         utility: 实用工具
+        vehicle: 载具
+        veneer: 饰面
+        villagers: 村民
+        visual: 视觉
+        voice: 语音
         weapons: 武器
+        woodworking: 木工
         worldgen: 世界生成
+        xskills: XSkills 技能
+        yield: 产量
+        youtube: YouTube
       links:
         homepageurl: 主页
         sourcecodeurl: 源代码

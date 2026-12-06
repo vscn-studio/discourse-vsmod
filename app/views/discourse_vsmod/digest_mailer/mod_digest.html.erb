@@ -1,29 +1,45 @@
 <div class="summary-email">
+  <span class="preheader" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><%= @preview %></span>
   <%= render_digest_header %>
-  <table role="presentation" width="100%" class="body digest-content with-dir" style="background:#f3f3f3;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;">
-    <tr>
-      <td></td>
-      <td width="650" style="padding:16px;">
-        <h1 style="font-size:22px;font-weight:600;"><%= @heading %></h1>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="body digest-content with-dir" style="background:#f3f3f3;font:15px/1.55 Arial,sans-serif;color:#222;">
+    <tr><td align="center" style="padding:8px 12px 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:650px;text-align:start;">
+        <tr><td style="padding:16px 8px;">
+          <h1 style="margin:0 0 4px;font-size:24px;line-height:1.3;"><%= @heading %></h1>
+          <p style="margin:0;color:#515151;"><%= @intro %></p>
+        </td></tr>
         <% @rows.each do |row| %>
-          <table role="presentation" width="100%" class="digest-topic" style="background:#fff;margin-bottom:16px;">
-            <tr>
-              <td style="padding:20px;overflow-wrap:anywhere;">
-                <h2 class="digest-topic-title" style="font-size:18px;margin:0 0 8px;"><a href="<%= row["url"] %>"><%= row["name"] %></a></h2>
-                <p style="color:#666;margin:0 0 12px;"><%= row["author"] %></p>
-                <% if row["versions"].present? %><p><%= row["versions"] %></p><% end %>
-                <p style="margin:0 0 16px;white-space:pre-line;"><%= row["summary"] %></p>
-                <% if Array(row["tags"]).present? %><p style="color:#666;"><%= Array(row["tags"]).join(" · ") %></p><% end %>
-                <a class="digest-button with-accent-colors" style="display:inline-block;padding:8px 16px;text-decoration:none;" href="<%= row["url"] %>"><%= t("vsmod.mail.open") %></a>
-              </td>
-            </tr>
-          </table>
+          <tr><td style="padding:0 0 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="digest-topic" style="background:#fff;border:1px solid #ddd;border-radius:6px;">
+              <tr><td style="padding:20px;overflow-wrap:anywhere;">
+                <h2 class="digest-topic-title" style="font-size:19px;line-height:1.3;margin:0 0 4px;"><a href="<%= row["url"] %>"><%= row["name"] %></a></h2>
+                <% if row["author"].present? %>
+                  <p style="font-size:14px;color:#555;margin:0 0 12px;"><%= t("vsmod.author_line", author: row["author"]) %></p>
+                <% end %>
+                <% if @daily %>
+                  <% if row["summary"].present? %><p style="margin:10px 0;"><%= row["summary"] %></p><% end %>
+                  <% if Array(row["modidstrs"]).present? %><p style="margin:6px 0;font-size:14px;"><%= t("vsmod.mail.mod_ids", ids: row["modidstrs"].join(", ")) %></p><% end %>
+                <% else %>
+                  <% row["release_notes"].each do |release| %>
+                    <h3 style="margin:16px 0 4px;border-top:1px solid #ddd;padding-top:12px;font-size:16px;"><%= release["label"].presence || t("vsmod.changelog") %></h3>
+                    <% if release["game_versions"].present? %><p style="margin:0 0 6px;font-size:14px;color:#555;"><%= t("vsmod.mail.game_versions", versions: release["game_versions"]) %></p><% end %>
+                    <% (release["excerpt"].presence || t("vsmod.mail.no_changelog")).lines.each do |line| %>
+                      <p style="margin:2px 0;"><%= line.chomp %></p>
+                    <% end %>
+                  <% end %>
+                <% end %>
+                <% if Array(row["tags"]).present? %><p style="margin:12px 0 0;font-size:14px;color:#555;"><%= t("vsmod.mail.tags", tags: row["tags"].join(" · ")) %></p><% end %>
+                <p style="margin:16px 0 0;"><a href="<%= row["url"] %>"><%= t(@daily ? "vsmod.mail.open" : "vsmod.mail.open_release") %></a></p>
+              </td></tr>
+            </table>
+          </td></tr>
         <% end %>
-        <p><a href="<%= @preferences_url %>"><%= t("vsmod.mail.preferences") %></a></p>
-        <% if @unsubscribe_key %><p><a href="<%= Discourse.base_url %>/email/unsubscribe/<%= @unsubscribe_key %>"><%= t("vsmod.mail.unsubscribe") %></a></p><% end %>
-      </td>
-      <td></td>
-    </tr>
+        <tr><td style="padding:8px;font-size:13px;color:#555;">
+          <a href="<%= @preferences_url %>"><%= t("vsmod.mail.preferences") %></a>
+          <% if @unsubscribe_url %> · <a href="<%= @unsubscribe_url %>"><%= t("vsmod.mail.unsubscribe") %></a><% end %>
+        </td></tr>
+      </table>
+    </td></tr>
   </table>
   <%= render partial: "user_notifications/digest/styles" %>
 </div>

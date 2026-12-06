@@ -128,6 +128,7 @@ RSpec.describe DiscourseVsmod::DailyDigest do
     row =
       entry.payload.merge(
         "summary" => "<b>translated text</b>",
+        "modidstrs" => ["sample"],
         "url" => "#{Discourse.base_url}/moddb?open=41"
       )
     I18n.with_locale(:zh_CN) do
@@ -143,7 +144,13 @@ RSpec.describe DiscourseVsmod::DailyDigest do
         "digest-header",
         "&lt;b&gt;translated text&lt;/b&gt;"
       )
-      expect(mail.text_part.body.decoded).to include(row.fetch("url"))
+      expect(mail.text_part.body.decoded).to include(
+        row.fetch("url"),
+        "<b>translated text</b>"
+      )
+      [mail.html_part, mail.text_part].each do |part|
+        expect(part.body.decoded).to include("本期收录 1 个新模组", "模组 ID：sample")
+      end
       expect(mail["List-Unsubscribe-Post"].value).to eq(
         "List-Unsubscribe=One-Click"
       )
@@ -160,5 +167,36 @@ RSpec.describe DiscourseVsmod::DailyDigest do
     )
     expect(user.user_option.reload.vsmod_daily_email).to eq(false)
     expect(user.user_option.email_digests).to eq(true)
+  end
+
+  it "pairs notes and compatibility with each release in both versions of an update email" do
+    row =
+      entry.payload.merge(
+        "url" => "#{Discourse.base_url}/moddb?open=41",
+        "release_notes" => [
+          {
+            "label" => "sample 2.0",
+            "game_versions" => "1.22",
+            "excerpt" => "First fix\nSecond fix"
+          },
+          { "label" => "tools 1.0", "game_versions" => "1.21", "excerpt" => "" }
+        ]
+      )
+    mail =
+      DiscourseVsmod::DigestMailer.mod_digest(user, [row], "update").message
+    expect(mail.subject).to include("Example")
+    [mail.html_part, mail.text_part].each do |part|
+      expect(part.body.decoded).to match(
+        /sample 2\.0.*1\.22.*First fix.*Second fix.*tools 1\.0.*1\.21.*did not provide/m
+      )
+    end
+    legacy =
+      row.except("release_notes").merge(
+        "versions" => "sample 1.0",
+        "summary" => "Legacy notes"
+      )
+    mail =
+      DiscourseVsmod::DigestMailer.mod_digest(user, [legacy], "update").message
+    expect(mail.text_part.body.decoded).to include("sample 1.0", "Legacy notes")
   end
 end

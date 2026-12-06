@@ -1,6 +1,10 @@
 import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import VsmodDownloadNotice from "discourse/plugins/discourse-vsmod/discourse/components/modal/vsmod-download-notice";
 import VsmodTopic from "discourse/plugins/discourse-vsmod/discourse/components/vsmod-topic";
@@ -84,6 +88,7 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     this.post = store.createRecord("post", {
       id: 10,
       post_number: 1,
+      is_localized: true,
       topic,
       vsmod: this.project,
       cooked: "<p>Translated project description</p>",
@@ -119,12 +124,22 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     assert.dom("dd.vsmod-topic__author").hasText("ExampleAuthor");
     assert.dom(".vsmod-topic__identifiers code").exists({ count: 2 });
     assert
-      .dom(".vsmod-topic__description .cooked")
+      .dom(".vsmod-topic__tags a")
+      .hasAttribute("href", "/moddb/tag?name=Utility&asset_id=12034");
+    assert
+      .dom(".vsmod-topic__description > details:first-child")
+      .doesNotHaveAttribute("open");
+    await click(".vsmod-original > summary");
+    assert
+      .dom(".vsmod-original .cooked")
+      .hasText("Official project description");
+    assert
+      .dom(".vsmod-topic__description > .cooked")
       .hasText("Translated project description");
     assert
-      .dom(".vsmod-topic__description .cooked")
+      .dom(".vsmod-topic__description > .cooked")
       .doesNotContainText("Official project description");
-    await click(".vsmod-topic__tabs button:last-child");
+    await click('.vsmod-topic__tabs input[value="files"]');
     assert.dom(".vsmod-release").exists({ count: 7 });
     assert
       .dom(".vsmod-release:nth-child(5) .vsmod-release__title")
@@ -143,20 +158,25 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     await render(
       <template><VsmodTopic @outletArgs={{this.outletArgs}} /></template>
     );
-    assert.dom(".vsmod-topic__description .cooked").hasText("翻译后的模组介绍");
-    assert.dom(".vsmod-topic__description .cooked a").doesNotExist();
+    assert
+      .dom(".vsmod-topic__description > .cooked")
+      .hasText("翻译后的模组介绍");
+    assert.dom(".vsmod-topic__description > .cooked a").doesNotExist();
     assert.dom(".vsmod-topic__downloads a").exists();
     assert.strictEqual(this.post.cooked, `<p>翻译后的模组介绍</p>${suffix}`);
 
+    this.post.set("is_localized", false);
     this.post.set("cooked", `<p>Original description</p>${suffix}`);
     await settled();
     assert
-      .dom(".vsmod-topic__description .cooked")
-      .hasText("Original description");
+      .dom(".vsmod-topic__description > .cooked")
+      .hasText("Official project description");
+    assert.dom(".vsmod-original").doesNotExist();
+    this.post.set("is_localized", true);
 
     this.post.set("cooked", "<p>更新后的译文</p>");
     await settled();
-    assert.dom(".vsmod-topic__description .cooked").hasText("更新后的译文");
+    assert.dom(".vsmod-topic__description > .cooked").hasText("更新后的译文");
   });
 
   test("filters versions with select-kit, retains the selection across tabs and resets pagination", async function (assert) {
@@ -173,7 +193,7 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     await render(
       <template><VsmodTopic @outletArgs={{this.outletArgs}} /></template>
     );
-    await click(".vsmod-topic__tabs button:last-child");
+    await click('.vsmod-topic__tabs input[value="files"]');
     assert.dom(".vsmod-release").exists({ count: 20 });
     await click(".vsmod-topic > button");
     assert.dom(".vsmod-release").exists({ count: 25 });
@@ -184,11 +204,11 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     assert.dom(".vsmod-release").exists({ count: 5 });
     assert.dom(".vsmod-topic > button").doesNotExist();
 
-    await click(".vsmod-topic__tabs button:first-child");
+    await click('.vsmod-topic__tabs input[value="description"]');
     assert
       .dom(".vsmod-topic__download .vsmod-release__compatibility")
       .containsText("1.22.7");
-    await click(".vsmod-topic__tabs button:last-child");
+    await click('.vsmod-topic__tabs input[value="files"]');
     assert.strictEqual(versions.header().value(), "1.22.7");
 
     await click("#vsmod-version-12034 .btn-clear");
@@ -204,12 +224,72 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     await render(
       <template><VsmodTopic @outletArgs={{this.outletArgs}} /></template>
     );
-    assert.dom(".vsmod-topic__description .cooked").hasText("介绍译文");
-    await click(".vsmod-topic__tabs button:last-child");
-    assert.dom(".vsmod-release__changelog .cooked").hasText("已修复问题");
+    assert.dom(".vsmod-topic__description > .cooked").hasText("介绍译文");
+    await click('.vsmod-topic__tabs input[value="files"]');
+    assert.dom(".vsmod-release__changelog > .cooked").hasText("已修复问题");
+    assert
+      .dom(".vsmod-release__changelog .vsmod-original")
+      .doesNotHaveAttribute("open");
+    assert
+      .dom(".vsmod-release__changelog .vsmod-original .cooked")
+      .hasText("Original changes");
     this.post.set("cooked", "<p>Older translation</p>");
     await settled();
-    assert.dom(".vsmod-release__changelog .cooked").hasText("Original changes");
+    assert
+      .dom(".vsmod-release__changelog > .cooked")
+      .hasText("Original changes");
+    assert.dom(".vsmod-release__changelog .vsmod-original").doesNotExist();
+  });
+
+  test("shows the full snapshot for excerpts and obsolete translations", async function (assert) {
+    const marker = `<p><a href="${this.project.official_url}#vsmod-description-excerpt">介绍</a></p>`;
+    this.post.set("cooked", `${marker}<p>节选…</p>`);
+    await render(
+      <template><VsmodTopic @outletArgs={{this.outletArgs}} /></template>
+    );
+    assert
+      .dom(".vsmod-topic__description > .cooked")
+      .hasText("Official project description");
+    this.post.setProperties({
+      cooked: "<p>Old translation</p>",
+      localization_outdated: true,
+    });
+    await settled();
+    assert
+      .dom(".vsmod-topic__description > .cooked")
+      .hasText("Official project description");
+  });
+
+  test("translates a single missing changelog and keeps its original collapsed above it", async function (assert) {
+    this.project.releases[0].changelog_cooked = "<p>Original changes</p>";
+    this.project.translation = {
+      locale: "zh_CN",
+      can_request: true,
+      parts: { 1: { digest: "saved-release", cooked: null } },
+    };
+    pretender.post("/moddb/projects/12034/translation.json", (request) => {
+      const { part, digest } = parsePostData(request.requestBody);
+      assert.strictEqual(part, "1");
+      assert.strictEqual(digest, "saved-release");
+      return response({ cooked: "<p>已修复问题</p>" });
+    });
+    await render(
+      <template><VsmodTopic @outletArgs={{this.outletArgs}} /></template>
+    );
+    await click('.vsmod-topic__tabs input[value="files"]');
+    await click(".vsmod-release__changelog > summary");
+    assert
+      .dom(".vsmod-release__changelog > .cooked")
+      .hasText("Original changes");
+    await click(".vsmod-release__changelog > button");
+    assert.dom(".vsmod-release__changelog > .cooked").hasText("已修复问题");
+    assert
+      .dom(".vsmod-release__changelog .vsmod-original")
+      .doesNotHaveAttribute("open");
+    assert
+      .dom(".vsmod-release__changelog .vsmod-original .cooked")
+      .hasText("Original changes");
+    assert.dom(".vsmod-release__changelog > button").doesNotExist();
   });
 
   test("keeps history and discussion but disables downloads for a missing official project", async function (assert) {
@@ -222,7 +302,7 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     assert
       .dom('.vsmod-topic a[href^="vintagestorymodinstall:"]')
       .doesNotExist();
-    await click(".vsmod-topic__tabs button:last-child");
+    await click('.vsmod-topic__tabs input[value="files"]');
     assert.dom(".vsmod-release").exists({ count: 7 });
     assert.dom(".vsmod-release a").doesNotExist();
   });
@@ -259,7 +339,7 @@ module("Integration | Component | Vintage Story mod topic", function (hooks) {
     );
     modal.close();
 
-    await click(".vsmod-topic__tabs button:last-child");
+    await click('.vsmod-topic__tabs input[value="files"]');
     await click(".vsmod-release a.btn-primary");
     assert.strictEqual(modal.activeModal.component, VsmodDownloadNotice);
     assert.strictEqual(
