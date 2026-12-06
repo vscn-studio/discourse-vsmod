@@ -12,8 +12,7 @@ module ::DiscourseVsmod
     end
 
     def for_display
-      unless SiteSetting.content_localization_enabled &&
-               !ContentLocalization.show_original?(@guardian)
+      unless SiteSetting.content_localization_enabled && show_translation?
         return
       end
 
@@ -40,14 +39,19 @@ module ::DiscourseVsmod
       end
       return true if @guardian.can_localize_content?
       topic = @project.topic
-      SiteSetting
-        .ai_translation_target_categories
-        .split("|")
-        .include?(topic.category_id.to_s) &&
-        (
-          topic.first_post.user_id.positive? ||
-            SiteSetting.ai_translation_include_bot_content
-        )
+      if !topic.first_post.user_id.positive? &&
+           !SiteSetting.ai_translation_include_bot_content
+        return false
+      end
+      if ::DiscourseAi::Translation.respond_to?(:category_allowed?)
+        ::DiscourseAi::Translation.category_allowed?(topic.category)
+      else
+        SiteSetting.respond_to?(:ai_translation_target_categories) &&
+          SiteSetting
+            .ai_translation_target_categories
+            .split("|")
+            .include?(topic.category_id.to_s)
+      end
     end
 
     def translate(part, expected_digest)
@@ -71,6 +75,14 @@ module ::DiscourseVsmod
     end
 
     private
+
+    def show_translation?
+      if ContentLocalization.respond_to?(:automatically_translate?)
+        ContentLocalization.automatically_translate?(@guardian)
+      else
+        !ContentLocalization.show_original?(@guardian)
+      end
+    end
 
     def sources
       snapshot = @project.snapshot

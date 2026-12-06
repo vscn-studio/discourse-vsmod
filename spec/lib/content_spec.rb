@@ -213,6 +213,41 @@ RSpec.describe DiscourseVsmod::Content, vsmod_unit: true do
     ).to eq("New prerelease.")
   end
 
+  context "with Discourse AI translation enabled" do
+    let(:settings) do
+      double(
+        default_locale: "en",
+        max_post_length: 4000,
+        ai_translation_enabled: true
+      )
+    end
+
+    before do
+      stub_const("DiscourseAi::Translation", Module.new)
+      stub_const("DiscourseVsmod::Content::SiteSetting", settings)
+      data["releases"][0]["changelog"] = "<p>#{"Release notes. " * 100}</p>"
+    end
+
+    it "uses the forum post budget when Discourse AI has no maximum post length setting" do
+      raw = content.raw
+      expect(raw).to include(
+        "A project with two package identifiers.",
+        "#vsmod-changelog-101"
+      )
+      expect(raw.length).to be <= settings.max_post_length
+    end
+
+    it "respects the optional AI length limit when adding release notes" do
+      allow(settings).to receive(:ai_translation_max_post_length).and_return(
+        1000
+      )
+      raw = content.raw
+      expect(raw).to include("A project with two package identifiers.")
+      expect(raw).not_to include("#vsmod-changelog-101")
+      expect(raw.length).to be <= settings.ai_translation_max_post_length
+    end
+  end
+
   it "keeps complete snapshots when changelogs exceed the native post budget" do
     data["releases"][0]["changelog"] = "<p>#{"Changes. " * 5000}</p>"
     expect(content.raw.length).to be < SiteSetting.max_post_length

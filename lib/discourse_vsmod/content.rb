@@ -240,6 +240,7 @@ module ::DiscourseVsmod
       body = "#{header}#{marker}\n\n#{description}"
       limit = max_length
       if defined?(::DiscourseAi::Translation) &&
+           SiteSetting.respond_to?(:ai_translation_max_post_length) &&
            SiteSetting.ai_translation_enabled
         limit = [limit, SiteSetting.ai_translation_max_post_length].min
       end

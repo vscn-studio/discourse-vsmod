@@ -128,7 +128,7 @@ For AI translation failures, check `discourse_ai_enabled`, `ai_translation_enabl
 
 ### AI topic translation
 
-Enable post translation in Discourse AI, add the mod category to `ai_translation_target_categories`, and enable `ai_translation_include_bot_content` to translate bot-authored first posts. Posts must fit the AI post length limit.
+Enable post translation in Discourse AI, include the mod category in the translation scope, and enable `ai_translation_include_bot_content` to translate bot-authored first posts. Current versions use `ai_translation_category_scope` to set the scope. Older versions use `ai_translation_target_categories`. When Discourse AI provides a separate post length limit, the plugin applies it when adding release notes to the first post.
 
 The description tab retains the complete upstream text. When a translation is displayed, readers can expand the original above it. The first post gives the description priority and uses the remaining space for recent release notes. The files tab matches each translation and original by `releaseid`.
 

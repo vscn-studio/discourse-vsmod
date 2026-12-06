@@ -128,7 +128,7 @@ AI 翻译阶段失败时，在 Discourse AI 设置中检查 `discourse_ai_enable
 
 ### AI 话题翻译
 
-在 Discourse AI 中启用帖子翻译，将模组分类加入 `ai_translation_target_categories`，并启用 `ai_translation_include_bot_content`，允许翻译机器人首帖。首帖需满足 AI 的帖子长度限制。
+在 Discourse AI 中启用帖子翻译，让翻译范围包含模组分类，并启用 `ai_translation_include_bot_content` 以翻译机器人首帖。新版通过 `ai_translation_category_scope` 设置分类范围，旧版使用 `ai_translation_target_categories`。如果当前版本提供额外的帖子翻译长度上限，插件会在向首帖附加更新日志时应用该上限。
 
 介绍页保留完整上游正文。显示译文时，正文顶部的“查看原文”默认折叠。首帖先收录介绍，再用剩余篇幅收录近期更新日志，文件页按发布编号 `releaseid` 匹配译文和原文。
 
